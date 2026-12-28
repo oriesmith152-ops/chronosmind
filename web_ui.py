@@ -59,7 +59,22 @@ HTML = r"""<!doctype html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>ChronosMind — AI 工具会忘，ChronosMind 只记住现在仍然成立的事</title>
+<title>ChronosMind — AI 工具会忘，ChronosMind 只记住现在仍然成立的事 | MCP 记忆与 Token 账单省税</title>
+<meta name="description" content="ChronosMind 是 100% 本地零上传的双时间轴 AI 记忆图谱与原生 MCP Server：SQLite FTS5 中英文 BM25，自动淘汰过时决策与临时过期记忆，100 条跨工具压测 30/30 命中、均值仅 175 Token，大幅降低 MCP Token 账单。" />
+<meta name="keywords" content="ChronosMind,MCP 记忆,双时间轴 AI 记忆,MCP安全审计,Token账单,Claude Code MCP,Cursor MCP,SQLite FTS5" />
+<link rel="canonical" href="https://chronosmind-production.up.railway.app/" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="ChronosMind — AI 工具会忘，只记住现在仍然成立的事" />
+<meta property="og:description" content="100 条记忆压测 30/30 跨工具精准命中、均值 175 Token、0 旧记忆/过期泄露。本地 SQLite 零上传，一行 npx 接入 Antigravity / Claude Code / Cursor。" />
+<meta property="og:url" content="https://chronosmind-production.up.railway.app/" />
+<meta property="og:image" content="https://chronosmind-production.up.railway.app/og-zh.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alternate" content="https://chronosmind-production.up.railway.app/og-en.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="ChronosMind — Bi-Temporal Local AI Memory MCP" />
+<meta name="twitter:description" content="AI tools forget. Remember only what is still true today. 100-memory cross-tool benchmark: 30/30 hits, 175 avg tokens, 0 stale/expired leaks." />
+<meta name="twitter:image" content="https://chronosmind-production.up.railway.app/og-en.png" />
 <style>
   :root { --bg:#070b18; --card:#10172b; --card2:#0b1224; --border:#212f55; --text:#edf2ff; --muted:#94a3b8; --violet:#8b5cf6; --cyan:#22d3ee; --green:#10b981; --amber:#f59e0b; --red:#ef4444; }
   * { box-sizing:border-box; }
@@ -588,6 +603,34 @@ def make_handler(mem: ChronosMemory):
             se = cfg["support_email"]
             if u.path == "/":
                 self._send(200, HTML, "text/html; charset=utf-8")
+            elif u.path == "/robots.txt":
+                dom = cfg["domain"].rstrip("/")
+                txt = f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {dom}/sitemap.xml\n"
+                self._send(200, txt, "text/plain; charset=utf-8")
+            elif u.path == "/sitemap.xml":
+                dom = cfg["domain"].rstrip("/")
+                pages = [
+                    ("/", "1.0", "daily"),
+                    ("/benchmark", "0.9", "weekly"),
+                    ("/limitations", "0.7", "monthly"),
+                    ("/privacy", "0.4", "monthly"),
+                    ("/terms", "0.4", "monthly"),
+                    ("/refund", "0.5", "monthly"),
+                ]
+                urls = "".join(
+                    f"  <url><loc>{dom}{path}</loc><changefreq>{freq}</changefreq><priority>{prio}</priority></url>\n"
+                    for path, prio, freq in pages
+                )
+                xml = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
+                self._send(200, xml, "application/xml; charset=utf-8")
+            elif u.path in ("/og-zh.png", "/og-en.png"):
+                img_path = os.path.join(BASE_DIR, "static", u.path.lstrip("/"))
+                if os.path.isfile(img_path):
+                    with open(img_path, "rb") as fh:
+                        raw_img = fh.read()
+                    self._send(200, raw_img, "image/png", extra_headers={"Cache-Control": "public, max-age=86400"})
+                else:
+                    self._send(404, json.dumps({"error": "OG image not found"}))
             elif u.path == "/benchmark":
                 if os.path.isfile(BENCHMARK_PATH):
                     with open(BENCHMARK_PATH, encoding="utf-8") as fh:

@@ -246,7 +246,24 @@ class TestChronosMindCore(unittest.TestCase):
                     self.assertIn("30 / 30", home)
                     self.assertIn("175 Token", home)
                     self.assertIn('href="/benchmark"', home)
+                    self.assertIn("og:image", home)
+                    self.assertIn("Token账单", home)
+                    self.assertIn("MCP安全审计", home)
                     self.assertIn("$39", home)
+
+                with urllib.request.urlopen(f"{base}/robots.txt", timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    self.assertIn("Sitemap:", r.read().decode("utf-8"))
+                with urllib.request.urlopen(f"{base}/sitemap.xml", timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    sm = r.read().decode("utf-8")
+                    self.assertIn("<urlset", sm)
+                    self.assertIn("/benchmark", sm)
+                for og_p in ("/og-zh.png", "/og-en.png"):
+                    with urllib.request.urlopen(f"{base}{og_p}", timeout=5) as r:
+                        self.assertEqual(r.status, 200)
+                        self.assertEqual(r.headers.get("Content-Type"), "image/png")
+                        self.assertTrue(r.read(8) == b"\x89PNG\r\n\x1a\n")
                     self.assertIn("¥129", home)
                     self.assertIn("$59", home)
                     self.assertIn("¥199", home)
