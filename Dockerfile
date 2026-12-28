@@ -7,7 +7,7 @@ ENV PYTHONUNBUFFERED=1 \
     CHRONOS_DATA_DIR=/app/data \
     CHRONOS_PUBLIC_DEMO=1
 
-COPY memory_engine.py chronos_mcp_server.py web_ui.py chronos_install.py cli.py benchmark.py checkout_config.json KNOWN_LIMITATIONS.md ./
+COPY memory_engine.py chronos_mcp_server.py web_ui.py chronos_install.py cli.py benchmark.py checkout_config.json KNOWN_LIMITATIONS.md BENCHMARK_REPORT.md ./
 
 RUN mkdir -p /app/data
 

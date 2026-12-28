@@ -194,13 +194,36 @@ class TestChronosMindCore(unittest.TestCase):
 
     def test_cross_tool_benchmark_zero_wrong_or_stale_recalls(self):
         res = run_cross_tool_benchmark()
-        self.assertEqual(res["total_writes"], 26)
-        self.assertEqual(res["active_memories"], 20)
-        self.assertEqual(res["superseded_memories"], 6)
+        self.assertEqual(res["total_writes"], 100)
+        self.assertEqual(res["active_memories"], 56)
+        self.assertEqual(res["superseded_memories"], 36)
+        self.assertEqual(res["expired_memories"], 8)
+        self.assertEqual(res["queries_evaluated"], 30)
         self.assertEqual(res["wrong_recalls"], 0)
         self.assertEqual(res["stale_superseded_leaks"], 0)
+        self.assertEqual(res["expired_leaks"], 0)
         self.assertTrue(res["time_travel_past_verified"])
-        self.assertLess(res["avg_recalled_tokens"], 500)
+        self.assertLess(res["avg_recalled_tokens"], 300)
+        for cat in ("conflict", "rename", "price_change", "path_change", "temp_expiry", "baseline"):
+            self.assertIn(cat, res["category_breakdown"])
+
+    def test_temporary_ttl_expiry_exclusion_and_future_retention(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            m = ChronosMemory(os.path.join(tmp, "ttl.db"))
+            r_exp = m.remember_fact("promo:old", "code", "EXPIRED99", valid_from="2026-01-01", valid_until="2026-01-15")
+            self.assertEqual(r_exp["action"], "created_expired")
+            r_live = m.remember_fact("promo:live", "code", "FUTURE2027", valid_from="2026-03-01", valid_until="2027-12-31")
+            self.assertEqual(r_live["action"], "created")
+
+            rec_exp = m.recall_context("EXPIRED99")
+            self.assertEqual(rec_exp["count"], 0)
+            rec_live = m.recall_context("FUTURE2027")
+            self.assertEqual(rec_live["count"], 1)
+            self.assertIn("FUTURE2027", rec_live["packet"])
+
+            # Time-travel to Jan 10 sees EXPIRED99 while it was valid
+            tt = m.time_travel("2026-01-10")
+            self.assertTrue(any(f["object"] == "EXPIRED99" for f in tt))
 
     def test_web_ui_http_crud_export_import(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -228,7 +251,7 @@ class TestChronosMindCore(unittest.TestCase):
                     self.assertIn("¥199", home)
                     self.assertIn("KNOWN_LIMITATIONS.md", home)
 
-                for legal_path in ("/privacy", "/terms", "/refund", "/limitations"):
+                for legal_path in ("/privacy", "/terms", "/refund", "/limitations", "/benchmark"):
                     with urllib.request.urlopen(f"{base}{legal_path}", timeout=5) as r:
                         self.assertEqual(r.status, 200)
                         txt = r.read().decode("utf-8")

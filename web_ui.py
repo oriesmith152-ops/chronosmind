@@ -13,6 +13,7 @@ from memory_engine import ChronosMemory, default_db_path
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE_DIR, "checkout_config.json")
 LIMITATIONS_PATH = os.path.join(BASE_DIR, "KNOWN_LIMITATIONS.md")
+BENCHMARK_PATH = os.path.join(BASE_DIR, "BENCHMARK_REPORT.md")
 
 
 def load_pricing_config() -> dict:
@@ -108,6 +109,7 @@ HTML = r"""<!doctype html>
     <div class="logo">🧠 ChronosMind <span class="tag">v1.0</span> <span class="tag" style="background:rgba(16,185,129,.18);color:#34d399">100% LOCAL</span></div>
     <div class="bar">
       <button class="btn btn-ghost" onclick="toggleLang()" id="langBtn">EN / 中文</button>
+      <a class="btn btn-ghost" href="/benchmark" target="_blank">100 条复现报告</a>
       <a class="btn btn-ghost" href="/limitations" target="_blank">KNOWN_LIMITATIONS.md</a>
       <a class="btn btn-ghost" id="ghLink" href="https://github.com/oriesmith152-ops/chronosmind" target="_blank">GitHub</a>
       <a class="btn btn-pro" href="#pricing" data-i18n="navPro">Pro 早鸟 $39 / ¥129</a>
@@ -579,6 +581,14 @@ def make_handler(mem: ChronosMemory):
             se = cfg["support_email"]
             if u.path == "/":
                 self._send(200, HTML, "text/html; charset=utf-8")
+            elif u.path == "/benchmark":
+                if os.path.isfile(BENCHMARK_PATH):
+                    with open(BENCHMARK_PATH, encoding="utf-8") as fh:
+                        txt = fh.read()
+                else:
+                    txt = "BENCHMARK_REPORT.md not generated yet."
+                body = _render_legal_page("100-Memory Benchmark Report", f"<h1>ChronosMind 100-Memory Reproducible Benchmark</h1><pre>{html.escape(txt)}</pre>", se)
+                self._send(200, body, "text/html; charset=utf-8")
             elif u.path == "/limitations":
                 if os.path.isfile(LIMITATIONS_PATH):
                     with open(LIMITATIONS_PATH, encoding="utf-8") as fh:

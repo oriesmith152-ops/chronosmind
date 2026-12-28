@@ -5,7 +5,7 @@ import argparse
 import json
 import sys
 
-from benchmark import run_cross_tool_benchmark
+from benchmark import render_benchmark_markdown, run_cross_tool_benchmark
 from chronos_install import main as install_main
 from chronos_mcp_server import serve_stdio
 from memory_engine import ChronosMemory, default_db_path
@@ -32,6 +32,7 @@ def main(argv=None):
     pr.add_argument("predicate")
     pr.add_argument("object")
     pr.add_argument("--valid-from", default=None)
+    pr.add_argument("--valid-until", default=None)
     pr.add_argument("--importance", type=float, default=0.8)
     pr.add_argument("--evidence", default="")
 
@@ -71,9 +72,10 @@ def main(argv=None):
     pins.add_argument("--runner", choices=["python", "npx", "uvx"], default="python")
     pins.add_argument("--dry-run", action="store_true")
 
-    pb = sub.add_parser("benchmark", help="Run reproducible cross-tool MCP stdio benchmark")
+    pb = sub.add_parser("benchmark", help="Run reproducible 100-memory cross-tool MCP stdio benchmark")
     pb.add_argument("--client-a-config", default=None)
     pb.add_argument("--client-b-config", default=None)
+    pb.add_argument("--report-md", default=None, help="Write reproducible public Markdown benchmark report")
 
     raw = sys.argv[1:] if argv is None else list(argv)
     if not raw:
@@ -88,7 +90,8 @@ def main(argv=None):
     elif args.cmd == "remember":
         res = ChronosMemory(db_path).remember_fact(
             args.subject, args.predicate, args.object,
-            valid_from=args.valid_from, importance=args.importance, source="cli", evidence=args.evidence,
+            valid_from=args.valid_from, valid_until=args.valid_until,
+            importance=args.importance, source="cli", evidence=args.evidence,
         )
         print(json.dumps(res, ensure_ascii=False, indent=2))
     elif args.cmd == "recall":
@@ -143,6 +146,11 @@ def main(argv=None):
             client_a_config=args.client_a_config,
             client_b_config=args.client_b_config,
         )
+        if args.report_md:
+            md = render_benchmark_markdown(res)
+            with open(args.report_md, "w", encoding="utf-8") as f:
+                f.write(md)
+            print(f"Benchmark report written -> {args.report_md}")
         print(json.dumps(res, ensure_ascii=False, indent=2))
 
 

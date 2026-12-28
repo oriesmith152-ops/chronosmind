@@ -206,13 +206,14 @@ class ChronosMemory:
         predicate: str,
         obj: str,
         valid_from: str | None = None,
+        valid_until: str | None = None,
         importance: float = 0.75,
         source: str = "manual",
         evidence: str = "",
         subject_kind: str = "Entity",
         object_kind: str = "Value",
     ) -> dict:
-        """Bi-temporal write: automatically supersedes conflicting active fact with same (subject, predicate)."""
+        """Bi-temporal write: supersedes conflicting active (subject, predicate) and supports optional TTL valid_until."""
         subject = subject.strip()
         predicate = predicate.strip()
         obj = obj.strip()
@@ -222,6 +223,9 @@ class ChronosMemory:
         vf = (valid_from or utc_now()).strip()
         if len(vf) == 10:
             vf = vf + "T00:00:00Z"
+        vu = valid_until.strip() if isinstance(valid_until, str) and valid_until.strip() else None
+        if vu and len(vu) == 10:
+            vu = vu + "T23:59:59Z"
         now = utc_now()
         importance = max(0.05, min(1.0, float(importance)))
 
@@ -231,10 +235,13 @@ class ChronosMemory:
 
         with self._conn() as c:
             dup = c.execute(
-                "SELECT id FROM facts WHERE subject=? AND predicate=? AND object=? AND valid_until IS NULL",
-                (subject, predicate, obj),
+                """SELECT id FROM facts
+                   WHERE subject=? AND predicate=? AND object=?
+                     AND superseded_by IS NULL
+                     AND (valid_until IS NULL OR valid_until > ?)""",
+                (subject, predicate, obj, now),
             ).fetchone()
-            if dup:
+            if dup and vu is None:
                 c.execute(
                     "UPDATE facts SET importance=MAX(importance, ?), access_count=access_count+1, evidence=CASE WHEN ?!='' THEN ? ELSE evidence END WHERE id=?",
                     (importance, evidence, evidence, dup["id"]),
@@ -244,14 +251,17 @@ class ChronosMemory:
                 return {"id": dup["id"], "action": "reinforced", "superseded_ids": []}
 
             prev_rows = c.execute(
-                "SELECT id, object FROM facts WHERE subject=? AND predicate=? AND valid_until IS NULL",
-                (subject, predicate),
+                """SELECT id, object FROM facts
+                   WHERE subject=? AND predicate=?
+                     AND superseded_by IS NULL
+                     AND (valid_until IS NULL OR valid_until > ?)""",
+                (subject, predicate, vf),
             ).fetchall()
 
             cur = c.execute(
                 """INSERT INTO facts (subject, predicate, object, valid_from, valid_until, ingested_at, importance, source, evidence)
-                   VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?)""",
-                (subject, predicate, obj, vf, now, importance, source, evidence),
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (subject, predicate, obj, vf, vu, now, importance, source, evidence),
             )
             new_id = cur.lastrowid
             self._index_fact_in_fts(c, new_id, subject, predicate, obj, evidence)
@@ -261,7 +271,9 @@ class ChronosMemory:
                 c.execute("UPDATE facts SET valid_until=?, superseded_by=? WHERE id=?", (vf, new_id, pr["id"]))
                 superseded.append({"id": pr["id"], "old_object": pr["object"]})
 
-        return {"id": new_id, "action": "superseded" if superseded else "created", "superseded_ids": superseded}
+        is_expired = bool(vu and vu <= now)
+        action = "superseded" if superseded else ("created_expired" if is_expired else "created")
+        return {"id": new_id, "action": action, "superseded_ids": superseded, "valid_until": vu}
 
     def edit_fact(
         self,
@@ -325,9 +337,12 @@ class ChronosMemory:
         reinf = 1.0 + 0.25 * math.log1p(row["access_count"])
         return round(float(row["importance"]) * (0.45 + 0.55 * recency) * reinf, 4)
 
-    def recall_context(self, query: str, limit: int = 8, include_superseded: bool = False) -> dict:
-        """Bilingual SQLite FTS5 BM25 retrieval + Ebbinghaus decay + importance ranking."""
+    def recall_context(self, query: str, limit: int = 8, include_superseded: bool = False, as_of: str | None = None) -> dict:
+        """Bilingual SQLite FTS5 BM25 retrieval + Ebbinghaus decay + automatic exclusion of superseded and expired facts."""
         now_dt = datetime.now(timezone.utc)
+        ref_now = (as_of or utc_now()).strip()
+        if len(ref_now) == 10:
+            ref_now = ref_now + "T23:59:59Z"
         limit = max(1, min(50, int(limit or 8)))
         q_clean = (query or "").strip()
         fts_query = build_fts_match_query(q_clean)
@@ -335,20 +350,31 @@ class ChronosMemory:
 
         with self._conn() as c:
             if fts_query:
-                status_clause = "" if include_superseded else "AND f.valid_until IS NULL"
-                rows = c.execute(
-                    f"""SELECT f.*, bm25(facts_fts, 3.0, 2.5, 2.0, 1.0, 1.5) AS bm25_rank
-                        FROM facts_fts
-                        JOIN facts f ON f.id = facts_fts.fact_id
-                        WHERE facts_fts MATCH ? {status_clause}
-                        ORDER BY bm25_rank ASC
-                        LIMIT ?""",
-                    (fts_query, max(limit * 4, 24)),
-                ).fetchall()
+                if include_superseded:
+                    rows = c.execute(
+                        """SELECT f.*, bm25(facts_fts, 3.0, 2.5, 2.0, 1.0, 1.5) AS bm25_rank
+                           FROM facts_fts
+                           JOIN facts f ON f.id = facts_fts.fact_id
+                           WHERE facts_fts MATCH ?
+                           ORDER BY bm25_rank ASC
+                           LIMIT ?""",
+                        (fts_query, max(limit * 4, 24)),
+                    ).fetchall()
+                else:
+                    rows = c.execute(
+                        """SELECT f.*, bm25(facts_fts, 3.0, 2.5, 2.0, 1.0, 1.5) AS bm25_rank
+                           FROM facts_fts
+                           JOIN facts f ON f.id = facts_fts.fact_id
+                           WHERE facts_fts MATCH ?
+                             AND f.superseded_by IS NULL
+                             AND (f.valid_until IS NULL OR f.valid_until > ?)
+                           ORDER BY bm25_rank ASC
+                           LIMIT ?""",
+                        (fts_query, ref_now, max(limit * 4, 24)),
+                    ).fetchall()
                 q_tokens = extract_index_tokens(q_clean)
                 for r in rows:
                     base = self._score_fact(r, now_dt)
-                    # SQLite bm25() returns negative numbers where more negative = stronger match
                     bm25_mag = max(0.05, -float(r["bm25_rank"] or 0.0))
                     hay = f"{r['subject']} {r['predicate']} {r['object']} {r['evidence']}".lower()
                     coverage = sum(1 for t in q_tokens if t in hay) / max(1, len(q_tokens))
@@ -357,9 +383,13 @@ class ChronosMemory:
                     d.pop("bm25_rank", None)
                     candidates.append((score, d))
             else:
-                rows = c.execute(
-                    "SELECT * FROM facts" + ("" if include_superseded else " WHERE valid_until IS NULL")
-                ).fetchall()
+                if include_superseded:
+                    rows = c.execute("SELECT * FROM facts").fetchall()
+                else:
+                    rows = c.execute(
+                        "SELECT * FROM facts WHERE superseded_by IS NULL AND (valid_until IS NULL OR valid_until > ?)",
+                        (ref_now,),
+                    ).fetchall()
                 for r in rows:
                     candidates.append((self._score_fact(r, now_dt), dict(r)))
 
@@ -370,7 +400,14 @@ class ChronosMemory:
 
         lines = [f"# ChronosMind Recalled Memory Packet (query: {q_clean or '*'})"]
         for sc, f in top:
-            status = "ACTIVE" if f["valid_until"] is None else f"SUPERSEDED@{f['valid_until'][:10]}"
+            if f["superseded_by"] is not None:
+                status = f"SUPERSEDED@{(f['valid_until'] or '')[:10]}"
+            elif f["valid_until"] is not None and f["valid_until"] <= ref_now:
+                status = f"EXPIRED@{f['valid_until'][:10]}"
+            elif f["valid_until"] is not None:
+                status = f"ACTIVE(until {f['valid_until'][:10]})"
+            else:
+                status = "ACTIVE"
             lines.append(
                 f"- [{status} | score={sc}] **{f['subject']}** — *{f['predicate']}* → `{f['object']}` (since {f['valid_from'][:10]})"
             )
@@ -428,18 +465,21 @@ class ChronosMemory:
         }
 
     def graph_snapshot(self, as_of_iso: str | None = None) -> dict:
+        ref_now = utc_now()
         facts = self.time_travel(as_of_iso) if as_of_iso else self.all_facts(active_only=True)
         with self._conn() as c:
             entities = [dict(r) for r in c.execute("SELECT * FROM entities ORDER BY mentions DESC LIMIT 60").fetchall()]
             all_f = [dict(r) for r in c.execute("SELECT * FROM facts ORDER BY id DESC LIMIT 120").fetchall()]
             eps = [dict(r) for r in c.execute("SELECT * FROM episodes ORDER BY ts DESC LIMIT 20").fetchall()]
-        active_cnt = sum(1 for f in all_f if f["valid_until"] is None)
-        sup_cnt = sum(1 for f in all_f if f["valid_until"] is not None)
+        sup_cnt = sum(1 for f in all_f if f["superseded_by"] is not None)
+        exp_cnt = sum(1 for f in all_f if f["superseded_by"] is None and f["valid_until"] is not None and f["valid_until"] <= ref_now)
+        active_cnt = len(all_f) - sup_cnt - exp_cnt
         return {
             "stats": {
                 "entities": len(entities),
                 "active_facts": active_cnt,
                 "superseded_facts": sup_cnt,
+                "expired_facts": exp_cnt,
                 "episodes": len(eps),
             },
             "timeline_bounds": self.timeline_bounds(),
@@ -450,9 +490,16 @@ class ChronosMemory:
         }
 
     def all_facts(self, active_only: bool = False) -> list[dict]:
+        ref_now = utc_now()
         with self._conn() as c:
-            q = "SELECT * FROM facts" + (" WHERE valid_until IS NULL" if active_only else "") + " ORDER BY valid_from DESC, id DESC"
-            return [dict(r) for r in c.execute(q).fetchall()]
+            if active_only:
+                rows = c.execute(
+                    "SELECT * FROM facts WHERE superseded_by IS NULL AND (valid_until IS NULL OR valid_until > ?) ORDER BY valid_from DESC, id DESC",
+                    (ref_now,),
+                ).fetchall()
+            else:
+                rows = c.execute("SELECT * FROM facts ORDER BY valid_from DESC, id DESC").fetchall()
+            return [dict(r) for r in rows]
 
     def export_facts(self, fmt: str = "json", include_superseded: bool = True) -> str:
         """Export memory graph as portable JSON or human-readable Markdown."""
