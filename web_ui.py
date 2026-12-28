@@ -136,12 +136,15 @@ HTML = r"""<!doctype html>
   </section>
 
   <div class="proof-bar">
-    <div class="proof-item" data-i18n="p1">26 条双语工程记忆写入 · 6 条旧决策自动淘汰（SUPERSEDED）</div>
-    <div class="proof-item" data-i18n="p2">12 / 12 跨工具精准命中（Antigravity → Claude Code）</div>
-    <div class="proof-item" data-i18n="p3">平均召回仅 75 Token（58–126 tok · SQLite FTS5 BM25）</div>
-    <div class="proof-item" data-i18n="p4">0 次错误召回 · 0 次过时记忆泄露 · 时间旅行 100% 还原</div>
+    <div class="proof-item" data-i18n="p1">100 条双语工程记忆（56 活跃 · 36 自动淘汰 · 8 临时过期）</div>
+    <div class="proof-item" data-i18n="p2">30 / 30 跨工具精准命中（Antigravity → Claude Code）</div>
+    <div class="proof-item" data-i18n="p3">均值召回 175 Token（60–294 tok · SQLite FTS5 BM25）</div>
+    <div class="proof-item" data-i18n="p4">0 次错误召回 · 0 次旧记忆/过期泄露 · 时间旅行通过</div>
   </div>
-  <div class="proof-note" data-i18n="pNote">以上全部为本机真实双客户端（Antigravity ~/.gemini/config/mcp_config.json 与 Claude Code ~/.claude.json）共享本地 SQLite 库的端到端实测结果，可运行 <code>python3 cli.py benchmark</code> 复现。</div>
+  <div class="proof-note">
+    <span data-i18n="pNote">以上为本机真实双客户端（Antigravity 与 Claude Code）100 条压测结果（覆盖冲突、改名、改价、改路径、临时过期 5 类高难演化），可本地执行 <code>python3 cli.py benchmark</code> 复现。</span>
+    <a href="/benchmark" target="_blank" style="font-weight:700;margin-left:6px" data-i18n="benchLink">查看完整 100 条公开复现报告（/benchmark）→</a>
+  </div>
 
   <div class="card" id="sandbox">
     <h2>
@@ -270,10 +273,12 @@ const COPY = {
     cliTitle:'⚡ 免费一行命令零 clone 接入（本地 SQLite 零上传）',
     copyBtn:'复制命令', tryBtn:'体验在线时间旅行 Demo ↓',
     uvxLbl:'Python (uvx 零 clone)：', cloneLbl:'传统 clone：',
-    p1:'26 条双语工程记忆写入 · 6 条旧决策自动淘汰（SUPERSEDED）',
-    p2:'12 / 12 跨工具精准命中（Antigravity → Claude Code）',
-    p3:'平均召回仅 75 Token（58–126 tok · SQLite FTS5 BM25）',
-    p4:'0 次错误召回 · 0 次过时记忆泄露 · 时间旅行 100% 还原',
+    p1:'100 条双语工程记忆（56 活跃 · 36 自动淘汰 · 8 临时过期）',
+    p2:'30 / 30 跨工具精准命中（Antigravity → Claude Code）',
+    p3:'均值召回 175 Token（60–294 tok · SQLite FTS5 BM25）',
+    p4:'0 次错误召回 · 0 次旧记忆/过期泄露 · 时间旅行通过',
+    pNote:'以上为本机真实双客户端（Antigravity 与 Claude Code）100 条压测结果（覆盖冲突、改名、改价、改路径、临时过期 5 类高难演化），可本地执行 python3 cli.py benchmark 复现。',
+    benchLink:'查看完整 100 条公开复现报告（/benchmark）→',
     sandboxTitle:'🧪 在线互动沙盒：双时间轴图谱 · FTS5 中英文召回 · 自动覆写演示',
     loadDemoBtn:'加载脱敏示例', graphTitle:'🕸️ 动态知识图谱 & 时间旅行器',
     dateLblPrefix:'查看日期：', timelineTitle:'⏳ 双时间轴记忆记录（绿色 = 当前生效 · 虚线 = SUPERSEDED 已自动淘汰）',
@@ -306,10 +311,12 @@ const COPY = {
     cliTitle:'⚡ Free one-line zero-clone install (100% local SQLite, zero upload)',
     copyBtn:'Copy command', tryBtn:'Try live Time-Travel Demo ↓',
     uvxLbl:'Python (uvx, zero clone): ', cloneLbl:'Or clone: ',
-    p1:'26 memories written · 6 outdated decisions auto-superseded',
-    p2:'12 / 12 cross-tool recall hits (Antigravity → Claude Code)',
-    p3:'75 avg recalled tokens (58–126 tok · SQLite FTS5 BM25)',
-    p4:'0 wrong recalls · 0 stale memory leaks · verified time-travel',
+    p1:'100 memories tested (56 active · 36 superseded · 8 expired)',
+    p2:'30 / 30 cross-tool recall hits (Antigravity → Claude Code)',
+    p3:'175 avg recalled tokens (60–294 tok · SQLite FTS5 BM25)',
+    p4:'0 wrong recalls · 0 stale/expired leaks · time-travel PASS',
+    pNote:'Measured across real Antigravity + Claude Code MCP configs over 100 memories covering conflict, rename, price change, path change, and temporary TTL expiry. Reproduce locally with python3 cli.py benchmark.',
+    benchLink:'Read full 100-memory benchmark report (/benchmark) →',
     sandboxTitle:'🧪 Interactive Sandbox: Bi-Temporal Graph · FTS5 Bilingual Recall · Supersession',
     loadDemoBtn:'Load Sample Data', graphTitle:'🕸️ Dynamic Knowledge Graph & Time-Traveler',
     dateLblPrefix:'Viewing date: ', timelineTitle:'⏳ Bi-Temporal Fact Timeline (Green = Active · Dashed = Auto-Superseded)',
