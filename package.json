@@ -1,0 +1,28 @@
+{
+  "name": "chronosmind",
+  "version": "1.0.0",
+  "description": "Local-first bi-temporal agentic memory graph (SQLite + FTS5 BM25) and native MCP Server.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/oriesmith152-ops/chronosmind.git"
+  },
+  "bin": {
+    "chronosmind": "./bin/chronosmind.js"
+  },
+  "files": [
+    "bin/chronosmind.js",
+    "cli.py",
+    "memory_engine.py",
+    "chronos_mcp_server.py",
+    "web_ui.py",
+    "chronos_install.py",
+    "benchmark.py",
+    "checkout_config.json",
+    "KNOWN_LIMITATIONS.md",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=16"
+  }
+}

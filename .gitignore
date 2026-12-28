@@ -1,0 +1,16 @@
+data/
+backups/
+__pycache__/
+*.pyc
+*.db
+*.sqlite
+*.bak-chronos
+.env
+.env.*
+*.pem
+*.key
+*.command
+.DS_Store
+build/
+dist/
+*.egg-info/
