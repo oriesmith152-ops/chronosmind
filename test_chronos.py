@@ -301,6 +301,7 @@ class TestChronosMindCore(unittest.TestCase):
         self.assertIn("¥199", cfg["combo_price_cny"])
         for k in ("pro_checkout_url", "cn_pro_checkout_url", "combo_checkout_url", "cn_combo_checkout_url"):
             self.assertIn(k, cfg)
+        self.assertEqual(cfg["domain"], "https://chronosmind-production.up.railway.app")
         self.assertEqual(cfg["cn_pro_checkout_url"], "https://afdian.com/item/73dfe0d0029b11f29fbb525400c8052f")
         self.assertEqual(cfg["cn_combo_checkout_url"], "https://afdian.com/item/7f984796029b11f2b71252540083324c")
         self.assertEqual(cfg["pro_checkout_url"], "[PRO_CHECKOUT_URL]")

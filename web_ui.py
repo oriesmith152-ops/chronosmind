@@ -17,7 +17,7 @@ LIMITATIONS_PATH = os.path.join(BASE_DIR, "KNOWN_LIMITATIONS.md")
 
 def load_pricing_config() -> dict:
     default = {
-        "domain": "[DOMAIN]",
+        "domain": "https://chronosmind-production.up.railway.app",
         "github_repo_url": "https://github.com/oriesmith152-ops/chronosmind",
         "support_email": "oriesmith152@gmail.com",
         "install_command": "npx github:oriesmith152-ops/chronosmind install --client antigravity",

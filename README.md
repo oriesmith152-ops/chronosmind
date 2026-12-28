@@ -4,6 +4,7 @@
 
 Stop repeating your preferences to every new AI chat — and stop flat RAG from hallucinating outdated decisions.
 
+- **Live Landing Page & Time-Travel Sandbox**: https://chronosmind-production.up.railway.app
 - **100% Local Sovereign Storage**: One SQLite + FTS5 database (`~/.chronosmind/chronos.db`) shared simultaneously across **Antigravity, Claude Code, Claude Desktop, Cursor, and Codex**. Zero cloud upload.
 - **Known Limitations**: [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md)
 
