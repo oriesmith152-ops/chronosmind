@@ -331,6 +331,18 @@ class TestChronosMindCore(unittest.TestCase):
         self.assertEqual(cfg["pro_checkout_url"], "[PRO_CHECKOUT_URL]")
         self.assertEqual(cfg["combo_checkout_url"], "[COMBO_CHECKOUT_URL]")
 
+        with open(os.path.join(BASE_DIR, "README.md"), encoding="utf-8") as f:
+            rm = f.read()
+        for needle in (
+            "https://mcpguard-production-1e3e7264.up.railway.app/token-check",
+            "https://afdian.com/item/af2b4d3e02a311f2af92525400c8052f",
+            "https://afdian.com/a/mcpguard",
+            "https://chronosmind-production.up.railway.app/benchmark",
+            "30 / 30",
+            "175.1",
+        ):
+            self.assertIn(needle, rm)
+
     def test_cli_remember_recall_edit_delete_in_clean_home(self):
         import cli
         with tempfile.TemporaryDirectory() as clean_home:
