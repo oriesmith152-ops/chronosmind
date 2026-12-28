@@ -23,9 +23,9 @@ def load_pricing_config() -> dict:
         "install_command": "npx github:oriesmith152-ops/chronosmind install --client antigravity",
         "uvx_install_command": "uvx --from git+https://github.com/oriesmith152-ops/chronosmind chronosmind install --client antigravity",
         "pro_checkout_url": "[PRO_CHECKOUT_URL]",
-        "cn_pro_checkout_url": "[CN_PRO_CHECKOUT_URL]",
+        "cn_pro_checkout_url": "https://afdian.com/item/73dfe0d0029b11f29fbb525400c8052f",
         "combo_checkout_url": "[COMBO_CHECKOUT_URL]",
-        "cn_combo_checkout_url": "[CN_COMBO_CHECKOUT_URL]",
+        "cn_combo_checkout_url": "https://afdian.com/item/7f984796029b11f2b71252540083324c",
         "pro_price_usd": "$39 early bird, then $49 one-time",
         "pro_price_cny": "早鸟 ¥129（正式价 ¥169 买断）",
         "combo_price_usd": "$59 one-time (MCPGuard Pro + ChronosMind Pro)",
@@ -221,7 +221,7 @@ HTML = r"""<!doctype html>
           <li data-i18n="pr4">复用成熟收款发卡体系 · 7 天无理由全额退款</li>
         </ul>
         <a class="btn btn-pro" id="proBuyBtn" href="#pricing" target="_blank" data-i18n="proUsdBtn">Get Pro — $39 Early Bird (Dodo) →</a>
-        <a class="btn btn-ghost" id="cnProBuyBtn" href="#pricing" target="_blank" data-i18n="proCnyBtn">国内爱发电早鸟 ¥129（正式 ¥169）→</a>
+        <a class="btn btn-ghost" id="cnProBuyBtn" href="https://afdian.com/item/73dfe0d0029b11f29fbb525400c8052f" target="_blank" data-i18n="proCnyBtn">国内爱发电早鸟 ¥129（正式 ¥169）→</a>
       </div>
 
       <div class="tier">
@@ -235,7 +235,7 @@ HTML = r"""<!doctype html>
           <li data-i18n="cb4">立省单买差价 · 同样享 7 天无理由全额退款</li>
         </ul>
         <a class="btn" id="comboBuyBtn" href="#pricing" target="_blank" data-i18n="comboUsdBtn">Get Combo Bundle — $59 (Dodo) →</a>
-        <a class="btn btn-ghost" id="cnComboBuyBtn" href="#pricing" target="_blank" data-i18n="comboCnyBtn">国内爱发电组合包 ¥199 →</a>
+        <a class="btn btn-ghost" id="cnComboBuyBtn" href="https://afdian.com/item/7f984796029b11f2b71252540083324c" target="_blank" data-i18n="comboCnyBtn">国内爱发电组合包 ¥199 →</a>
       </div>
     </div>
     <div style="margin-top:14px;background:#080e1f;border:1px solid #1e2d55;border-radius:10px;padding:12px 14px;font-size:12.5px;color:#cbd5e1;line-height:1.65" data-i18n="refundNote">
@@ -580,7 +580,11 @@ def make_handler(mem: ChronosMemory):
             if u.path == "/":
                 self._send(200, HTML, "text/html; charset=utf-8")
             elif u.path == "/limitations":
-                txt = open(LIMITATIONS_PATH, encoding="utf-8").read() if os.path.isfile(LIMITATIONS_PATH) else "KNOWN_LIMITATIONS.md not found"
+                if os.path.isfile(LIMITATIONS_PATH):
+                    with open(LIMITATIONS_PATH, encoding="utf-8") as fh:
+                        txt = fh.read()
+                else:
+                    txt = "KNOWN_LIMITATIONS.md not found"
                 body = _render_legal_page("Known Limitations", f"<h1>Known Limitations / 已知边界</h1><pre>{html.escape(txt)}</pre>", se)
                 self._send(200, body, "text/html; charset=utf-8")
             elif u.path == "/privacy":
