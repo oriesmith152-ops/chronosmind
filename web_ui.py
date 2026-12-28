@@ -580,6 +580,76 @@ def _render_legal_page(title: str, inner_html: str, support_email: str) -> str:
 </body></html>"""
 
 
+def _build_ai_catalog(cfg: dict) -> dict:
+    dom = cfg["domain"].rstrip("/")
+    host = urlparse(dom).netloc or "chronosmind-production.up.railway.app"
+    return {
+        "specVersion": "1.0",
+        "host": {
+            "displayName": "ChronosMind",
+            "identifier": f"did:web:{host}",
+        },
+        "entries": [
+            {
+                "identifier": f"urn:air:{host}:chronos-mind:mcp",
+                "type": "application/mcp-server-card+json",
+                "url": f"{dom}/.well-known/mcp/server-card.json",
+                "displayName": "ChronosMind MCP Server",
+                "description": (
+                    "Local bi-temporal MCP memory server with SQLite FTS5 bilingual (EN/CJK) retrieval, "
+                    "automatic superseding of outdated facts, TTL expiry, and cross-agent recall."
+                ),
+                "version": "1.0.0",
+                "tags": ["mcp", "memory", "sqlite", "fts5", "bi-temporal", "knowledge-graph", "local-first"],
+            }
+        ],
+    }
+
+
+def _build_mcp_server_card(cfg: dict) -> dict:
+    dom = cfg["domain"].rstrip("/")
+    return {
+        "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+        "name": "io.github.oriesmith152-ops/chronosmind",
+        "version": "1.0.0",
+        "title": "ChronosMind — Bi-Temporal Local AI Memory MCP Server",
+        "description": (
+            "Local bi-temporal MCP memory server with SQLite FTS5 bilingual (EN/CJK) retrieval, "
+            "automatic superseding of outdated facts (SUPERSEDED), TTL expiry (EXPIRED), and cross-agent recall "
+            "(100-memory benchmark: 30/30 cross-tool hits, avg 175 tokens, 0 stale/expired leaks)."
+        ),
+        "websiteUrl": dom,
+        "documentationUrl": f"{dom}/benchmark",
+        "repository": {
+            "url": cfg.get("github_repo_url", "https://github.com/oriesmith152-ops/chronosmind"),
+            "source": "github",
+        },
+        "license": "MIT",
+        "transport": {
+            "type": "stdio",
+            "command": "uvx",
+            "args": ["--from", "git+https://github.com/oriesmith152-ops/chronosmind.git", "chronosmind-mcp"],
+        },
+        "installation": {
+            "uvx": cfg.get("uvx_install_command", "uvx --from git+https://github.com/oriesmith152-ops/chronosmind chronosmind install --client antigravity"),
+            "npx": cfg.get("install_command", "npx github:oriesmith152-ops/chronosmind install --client antigravity"),
+        },
+        "authentication": {
+            "required": False,
+            "type": "none",
+        },
+        "tools": [
+            "chronos_remember",
+            "chronos_recall",
+            "chronos_time_travel",
+            "chronos_edit",
+            "chronos_delete",
+            "chronos_export",
+        ],
+        "supportEmail": cfg.get("support_email", "oriesmith152@gmail.com"),
+    }
+
+
 def make_handler(mem: ChronosMemory):
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code, body, ctype="application/json; charset=utf-8", extra_headers=None):
@@ -607,6 +677,26 @@ def make_handler(mem: ChronosMemory):
                 dom = cfg["domain"].rstrip("/")
                 txt = f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {dom}/sitemap.xml\n"
                 self._send(200, txt, "text/plain; charset=utf-8")
+            elif u.path == "/.well-known/ai-catalog.json":
+                self._send(
+                    200,
+                    json.dumps(_build_ai_catalog(cfg), ensure_ascii=False, indent=2),
+                    "application/json; charset=utf-8",
+                    extra_headers={
+                        "Access-Control-Allow-Origin": "*",
+                        "Cache-Control": "public, max-age=3600",
+                    },
+                )
+            elif u.path in ("/.well-known/mcp/server-card.json", "/server-card"):
+                self._send(
+                    200,
+                    json.dumps(_build_mcp_server_card(cfg), ensure_ascii=False, indent=2),
+                    "application/json; charset=utf-8",
+                    extra_headers={
+                        "Access-Control-Allow-Origin": "*",
+                        "Cache-Control": "public, max-age=3600",
+                    },
+                )
             elif u.path == "/sitemap.xml":
                 dom = cfg["domain"].rstrip("/")
                 pages = [

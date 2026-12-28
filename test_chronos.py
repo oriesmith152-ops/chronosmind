@@ -441,6 +441,39 @@ class TestChronosMindCore(unittest.TestCase):
             bad_edit = m.edit_fact(r["id"], obj="   ")
             self.assertFalse(bad_edit["ok"])
 
+    def test_well_known_ai_catalog_and_mcp_server_card(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mem = ChronosMemory(os.path.join(tmp, "catalog.db"))
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), web_ui.make_handler(mem))
+            port = httpd.server_address[1]
+            t = threading.Thread(target=httpd.serve_forever, daemon=True)
+            t.start()
+            try:
+                base = f"http://127.0.0.1:{port}"
+                with urllib.request.urlopen(f"{base}/.well-known/ai-catalog.json", timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "*")
+                    cat = json.loads(r.read().decode("utf-8"))
+                self.assertEqual(cat["specVersion"], "1.0")
+                self.assertEqual(cat["host"]["displayName"], "ChronosMind")
+                self.assertEqual(len(cat["entries"]), 1)
+                entry = cat["entries"][0]
+                self.assertEqual(entry["type"], "application/mcp-server-card+json")
+                self.assertTrue(entry["url"].endswith("/.well-known/mcp/server-card.json"))
+
+                with urllib.request.urlopen(f"{base}/.well-known/mcp/server-card.json", timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "*")
+                    card = json.loads(r.read().decode("utf-8"))
+                self.assertEqual(card["name"], "io.github.oriesmith152-ops/chronosmind")
+                self.assertEqual(card["transport"]["type"], "stdio")
+                self.assertEqual(len(card["tools"]), 6)
+                self.assertIn("chronos_recall", card["tools"])
+                self.assertEqual(card["repository"]["url"], "https://github.com/oriesmith152-ops/chronosmind")
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
