@@ -214,6 +214,26 @@ class TestChronosMindCore(unittest.TestCase):
                 with urllib.request.urlopen(f"{base}/api/health", timeout=5) as r:
                     self.assertEqual(r.status, 200)
 
+                # Landing page & legal routes
+                with urllib.request.urlopen(f"{base}/", timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    home = r.read().decode("utf-8")
+                    self.assertIn("AI 工具会忘，ChronosMind 只记住现在仍然成立的事", home)
+                    self.assertIn("26 条双语工程记忆", home)
+                    self.assertIn("12 / 12", home)
+                    self.assertIn("75 Token", home)
+                    self.assertIn("$39", home)
+                    self.assertIn("¥129", home)
+                    self.assertIn("$59", home)
+                    self.assertIn("¥199", home)
+                    self.assertIn("KNOWN_LIMITATIONS.md", home)
+
+                for legal_path in ("/privacy", "/terms", "/refund", "/limitations"):
+                    with urllib.request.urlopen(f"{base}{legal_path}", timeout=5) as r:
+                        self.assertEqual(r.status, 200)
+                        txt = r.read().decode("utf-8")
+                        self.assertIn("oriesmith152@gmail.com", txt)
+
                 # Load demo via POST
                 req = urllib.request.Request(f"{base}/api/demo", data=b"{}", method="POST")
                 with urllib.request.urlopen(req, timeout=5) as r:
@@ -277,8 +297,10 @@ class TestChronosMindCore(unittest.TestCase):
         self.assertIn("$49", cfg["pro_price_usd"])
         self.assertIn("¥129", cfg["pro_price_cny"])
         self.assertIn("¥169", cfg["pro_price_cny"])
-        self.assertIn("$59", cfg["bundle_price_usd"])
-        self.assertIn("¥199", cfg["bundle_price_cny"])
+        self.assertIn("$59", cfg["combo_price_usd"])
+        self.assertIn("¥199", cfg["combo_price_cny"])
+        for k in ("pro_checkout_url", "cn_pro_checkout_url", "combo_checkout_url", "cn_combo_checkout_url"):
+            self.assertIn(k, cfg)
 
     def test_cli_remember_recall_edit_delete_in_clean_home(self):
         import cli

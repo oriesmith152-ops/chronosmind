@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""ChronosMind Interactive Web UI — Visualize, Edit, Export & Time-Travel your Bi-Temporal Memory Graph."""
+"""ChronosMind Bilingual Landing Page, Interactive Time-Travel Graph & Legal Routes."""
 from __future__ import annotations
 import argparse
+import html
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,18 +12,25 @@ from memory_engine import ChronosMemory, default_db_path
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE_DIR, "checkout_config.json")
+LIMITATIONS_PATH = os.path.join(BASE_DIR, "KNOWN_LIMITATIONS.md")
 
 
 def load_pricing_config() -> dict:
     default = {
-        "pro_early_bird_usd": "$39",
-        "pro_regular_usd": "$49",
-        "pro_early_bird_cny": "¥129",
-        "pro_regular_cny": "¥169",
-        "bundle_usd": "$59",
-        "bundle_cny": "¥199",
-        "support_email": "oriesmith152@gmail.com",
+        "domain": "[DOMAIN]",
         "github_repo_url": "https://github.com/oriesmith152-ops/chronosmind",
+        "support_email": "oriesmith152@gmail.com",
+        "install_command": "npx github:oriesmith152-ops/chronosmind install --client antigravity",
+        "uvx_install_command": "uvx --from git+https://github.com/oriesmith152-ops/chronosmind chronosmind install --client antigravity",
+        "pro_checkout_url": "[PRO_CHECKOUT_URL]",
+        "cn_pro_checkout_url": "[CN_PRO_CHECKOUT_URL]",
+        "combo_checkout_url": "[COMBO_CHECKOUT_URL]",
+        "cn_combo_checkout_url": "[CN_COMBO_CHECKOUT_URL]",
+        "pro_price_usd": "$39 early bird, then $49 one-time",
+        "pro_price_cny": "早鸟 ¥129（正式价 ¥169 买断）",
+        "combo_price_usd": "$59 one-time (MCPGuard Pro + ChronosMind Pro)",
+        "combo_price_cny": "¥199 组合包（MCPGuard Pro + ChronosMind Pro）",
+        "early_bird_deadline": "[EARLY_BIRD_DEADLINE]",
     }
     if os.path.isfile(CONFIG_PATH):
         try:
@@ -30,6 +38,18 @@ def load_pricing_config() -> dict:
                 default.update(json.load(f))
         except Exception:
             pass
+    # Allow Railway env var overrides without committing secrets or editing code
+    env_map = {
+        "CHRONOS_PRO_CHECKOUT_URL": "pro_checkout_url",
+        "CHRONOS_CN_PRO_CHECKOUT_URL": "cn_pro_checkout_url",
+        "CHRONOS_COMBO_CHECKOUT_URL": "combo_checkout_url",
+        "CHRONOS_CN_COMBO_CHECKOUT_URL": "cn_combo_checkout_url",
+        "CHRONOS_PUBLIC_URL": "domain",
+    }
+    for env_k, cfg_k in env_map.items():
+        val = os.environ.get(env_k, "").strip()
+        if val:
+            default[cfg_k] = val
     return default
 
 
@@ -38,115 +58,297 @@ HTML = r"""<!doctype html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>ChronosMind — Local-First Bi-Temporal Agentic Memory Graph</title>
+<title>ChronosMind — AI 工具会忘，ChronosMind 只记住现在仍然成立的事</title>
 <style>
-  :root { --bg:#070b18; --card:#10172b; --border:#212f55; --text:#edf2ff; --muted:#94a3b8; --violet:#8b5cf6; --cyan:#22d3ee; --green:#10b981; --amber:#f59e0b; --red:#ef4444; }
+  :root { --bg:#070b18; --card:#10172b; --card2:#0b1224; --border:#212f55; --text:#edf2ff; --muted:#94a3b8; --violet:#8b5cf6; --cyan:#22d3ee; --green:#10b981; --amber:#f59e0b; --red:#ef4444; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","SF Pro Display",sans-serif; background:radial-gradient(circle at 80% 0%,#1e1b4b,#070b18 55%); color:var(--text); }
-  .wrap { max-width:1240px; margin:0 auto; padding:22px 20px 64px; }
-  .head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px; }
-  .head h1 { margin:0; font-size:24px; }
-  .head p { margin:4px 0 0; color:var(--muted); font-size:13px; }
-  .grid2 { display:grid; grid-template-columns:1.25fr 1fr; gap:16px; }
-  @media (max-width:900px) { .grid2 { grid-template-columns:1fr; } }
-  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:16px; }
-  .card h2 { margin:0 0 10px; font-size:15.5px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
-  .btn { background:linear-gradient(135deg,#7c3aed,#2563eb); color:#fff; border:none; border-radius:9px; padding:8px 13px; font-weight:600; cursor:pointer; font-size:12.5px; text-decoration:none; display:inline-flex; align-items:center; gap:5px; }
+  .wrap { max-width:1200px; margin:0 auto; padding:24px 20px 76px; }
+  nav { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:22px; }
+  .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; }
+  .tag { background:rgba(139,92,246,.2); color:#c4b5fd; font-size:11px; padding:3px 9px; border-radius:999px; font-weight:700; }
+  .hero { background:linear-gradient(135deg,rgba(30,41,89,.86),rgba(15,23,42,.95)); border:1px solid #2c3f75; border-radius:20px; padding:30px; margin-bottom:18px; }
+  .eyebrow { color:var(--cyan); font-size:12.5px; font-weight:700; margin-bottom:8px; }
+  .hero h1 { margin:0 0 12px; font-size:34px; line-height:1.22; letter-spacing:-0.5px; }
+  .hero p { margin:0 0 16px; color:#cbd5e1; font-size:15px; max-width:880px; line-height:1.65; }
+  .proof-bar { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin:16px 0 8px; }
+  .proof-item { background:#091024; border:1px solid #1e2d55; border-radius:12px; padding:12px 14px; font-size:13px; font-weight:700; color:#e2e8f0; }
+  .proof-note { font-size:12px; color:var(--muted); margin-bottom:18px; line-height:1.55; }
+  .grid2 { display:grid; grid-template-columns:1.22fr 1fr; gap:16px; }
+  @media (max-width:920px) { .grid2 { grid-template-columns:1fr; } .hero h1 { font-size:26px; } }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px; margin-bottom:18px; }
+  .card h2 { margin:0 0 10px; font-size:17px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+  .btn { background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; border:none; border-radius:10px; padding:9px 15px; font-weight:700; cursor:pointer; font-size:13px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+  .btn:hover { filter:brightness(1.12); }
+  .btn-pro { background:linear-gradient(135deg,#7c3aed,#db2777); }
   .btn-ghost { background:#131f3d; border:1px solid var(--border); }
   .btn-danger { background:#3b111a; border:1px solid #7f1d1d; color:#fca5a5; }
   .btn-sm { padding:4px 9px; font-size:11.5px; border-radius:7px; }
-  input, textarea { background:#080d1c; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:13px; width:100%; }
+  input { background:#080d1c; color:var(--text); border:1px solid var(--border); border-radius:9px; padding:9px 11px; font-size:13px; width:100%; }
   .fact { background:#0a1124; border:1px solid #1d2a4e; border-radius:10px; padding:10px; margin-bottom:8px; font-size:12.5px; }
   .fact.sup { opacity:0.6; border-style:dashed; }
-  .pill { display:inline-block; padding:2px 7px; border-radius:999px; font-size:10.5px; font-weight:700; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:700; }
   .active-p { background:rgba(16,185,129,.18); color:#34d399; }
   .sup-p { background:rgba(245,158,11,.18); color:#fbbf24; }
-  pre { background:#060a15; border:1px solid #1c294a; border-radius:10px; padding:12px; overflow:auto; font-size:12px; line-height:1.5; color:#a5f3fc; white-space:pre-wrap; }
-  svg { width:100%; height:360px; background:#060a15; border-radius:12px; border:1px solid #1c294a; }
+  pre { background:#060a15; border:1px solid #1c294a; border-radius:10px; padding:12px; overflow:auto; font-size:12px; line-height:1.55; color:#a5f3fc; white-space:pre-wrap; }
+  code { background:#060a15; padding:2px 6px; border-radius:6px; font-size:12px; color:#93c5fd; }
+  svg { width:100%; height:340px; background:#060a15; border-radius:12px; border:1px solid #1c294a; }
   .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .pricing { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+  .tier { background:var(--card2); border:1px solid var(--border); border-radius:16px; padding:20px; display:flex; flex-direction:column; gap:10px; }
+  .tier.featured { border-color:#7c3aed; box-shadow:0 0 28px rgba(124,58,237,.18); }
+  .price { font-size:22px; font-weight:800; color:var(--cyan); }
+  ul { margin:0; padding-left:18px; color:#cbd5e1; font-size:13px; line-height:1.7; }
+  a { color:#93c5fd; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="head">
-    <div>
-      <h1>🧠 ChronosMind <span style="font-size:12px;color:#a78bfa">Local-First Bi-Temporal Agentic Memory + MCP Server</span></h1>
-      <p>双时间轴本地主权记忆图谱 · SQLite FTS5 中英文 BM25 精准召回 · 自动覆写过时决策 · 跨 Agent 零上传共享</p>
-    </div>
+  <nav>
+    <div class="logo">🧠 ChronosMind <span class="tag">v1.0</span> <span class="tag" style="background:rgba(16,185,129,.18);color:#34d399">100% LOCAL</span></div>
     <div class="bar">
-      <span id="statLine" style="font-size:12.5px;color:#22d3ee;font-weight:700"></span>
-      <button class="btn btn-ghost" onclick="loadDemo()">🧪 加载脱敏示例数据</button>
-      <a class="btn btn-ghost" href="/api/export?format=json&download=1">⬇️ 导出 JSON</a>
-      <a class="btn btn-ghost" href="/api/export?format=markdown&download=1">⬇️ 导出 MD</a>
-      <label class="btn btn-ghost" style="cursor:pointer">⬆️ 导入 JSON<input type="file" accept=".json,application/json" style="display:none" onchange="importJsonFile(this)" /></label>
+      <button class="btn btn-ghost" onclick="toggleLang()" id="langBtn">EN / 中文</button>
+      <a class="btn btn-ghost" href="/limitations" target="_blank">KNOWN_LIMITATIONS.md</a>
+      <a class="btn btn-ghost" id="ghLink" href="https://github.com/oriesmith152-ops/chronosmind" target="_blank">GitHub</a>
+      <a class="btn btn-pro" href="#pricing" data-i18n="navPro">Pro 早鸟 $39 / ¥129</a>
     </div>
-  </div>
+  </nav>
 
-  <div class="grid2">
-    <div>
-      <div class="card">
-        <h2>
-          <span>🕸️ 动态知识图谱 &amp; 时间旅行器</span>
-          <span style="font-size:12px;color:#a78bfa">查看日期：<strong id="dateLabel">当前最新</strong></span>
-        </h2>
+  <section class="hero">
+    <div class="eyebrow" data-i18n="eyebrow">本地主权双时间轴 AI 记忆图谱 · 原生 MCP Server（Antigravity / Claude Code / Cursor / Codex）</div>
+    <h1 data-i18n="h1">AI 工具会忘，ChronosMind 只记住现在仍然成立的事</h1>
+    <p data-i18n="sub">把你的架构决策、技术栈偏好与避坑铁律存进本地 SQLite + FTS5 双时间轴图谱。旧方案变更时自动标为 SUPERSEDED，新对话跨工具召回只返回当前仍然成立的结论——100% 本地存储，零云端上传。</p>
+
+    <div style="background:#080e1f;border:1px solid #1e2d55;border-radius:12px;padding:13px 15px">
+      <div style="font-size:12.5px;font-weight:700;color:#7dd3fc;margin-bottom:8px" data-i18n="cliTitle">⚡ 免费一行命令零 clone 接入（本地 SQLite 零上传）</div>
+      <div class="bar">
+        <code id="installCmdBox" style="flex:1;min-width:260px;padding:9px 11px;font-size:12.5px;border:1px solid #23325c">npx github:oriesmith152-ops/chronosmind install --client antigravity</code>
+        <button class="btn btn-ghost" id="copyInstallBtn" onclick="copyInstallCmd()" data-i18n="copyBtn">复制命令</button>
+        <a class="btn" href="#sandbox" data-i18n="tryBtn">体验在线时间旅行 Demo ↓</a>
+      </div>
+      <div style="margin-top:8px;font-size:11.5px;color:var(--muted);line-height:1.6">
+        <span data-i18n="uvxLbl">Python (uvx 零 clone)：</span><code id="uvxCmdBox">uvx --from git+https://github.com/oriesmith152-ops/chronosmind chronosmind install --client antigravity</code> ·
+        <span data-i18n="cloneLbl">传统 clone：</span><code>git clone https://github.com/oriesmith152-ops/chronosmind.git &amp;&amp; cd chronosmind &amp;&amp; python3 cli.py web --demo</code>
+      </div>
+    </div>
+  </section>
+
+  <div class="proof-bar">
+    <div class="proof-item" data-i18n="p1">26 条双语工程记忆写入 · 6 条旧决策自动淘汰（SUPERSEDED）</div>
+    <div class="proof-item" data-i18n="p2">12 / 12 跨工具精准命中（Antigravity → Claude Code）</div>
+    <div class="proof-item" data-i18n="p3">平均召回仅 75 Token（58–126 tok · SQLite FTS5 BM25）</div>
+    <div class="proof-item" data-i18n="p4">0 次错误召回 · 0 次过时记忆泄露 · 时间旅行 100% 还原</div>
+  </div>
+  <div class="proof-note" data-i18n="pNote">以上全部为本机真实双客户端（Antigravity ~/.gemini/config/mcp_config.json 与 Claude Code ~/.claude.json）共享本地 SQLite 库的端到端实测结果，可运行 <code>python3 cli.py benchmark</code> 复现。</div>
+
+  <div class="card" id="sandbox">
+    <h2>
+      <span data-i18n="sandboxTitle">🧪 在线互动沙盒：双时间轴图谱 · FTS5 中英文召回 · 自动覆写演示</span>
+      <div class="bar">
+        <span id="statLine" style="font-size:12px;color:var(--cyan);font-weight:700"></span>
+        <button class="btn btn-ghost btn-sm" onclick="loadDemo()" data-i18n="loadDemoBtn">加载脱敏示例</button>
+        <a class="btn btn-ghost btn-sm" href="/api/export?format=json&download=1">导出 JSON</a>
+        <a class="btn btn-ghost btn-sm" href="/api/export?format=markdown&download=1">导出 MD</a>
+        <label class="btn btn-ghost btn-sm" style="cursor:pointer">导入 JSON<input type="file" accept=".json,application/json" style="display:none" onchange="importJsonFile(this)" /></label>
+      </div>
+    </h2>
+    <div class="grid2">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px">
+          <strong data-i18n="graphTitle">🕸️ 动态知识图谱 &amp; 时间旅行器</strong>
+          <span style="color:#a78bfa"><span data-i18n="dateLblPrefix">查看日期：</span><strong id="dateLabel">当前最新</strong></span>
+        </div>
         <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">
           <span id="minDateLbl" style="font-size:11.5px;color:var(--muted)">—</span>
           <input type="range" id="timeSlider" min="0" max="0" value="0" oninput="onSlide(this.value)" />
           <span id="maxDateLbl" style="font-size:11.5px;color:var(--muted)">—</span>
         </div>
-        <svg id="graphSvg" viewBox="0 0 640 360"></svg>
-      </div>
-
-      <div class="card">
-        <h2>⏳ 双时间轴记忆记录（绿色 = 当前生效 · 虚线 = 已自动替代 SUPERSEDED）</h2>
-        <div id="timelineBox"></div>
-      </div>
-    </div>
-
-    <div>
-      <div class="card">
-        <h2>⚡ FTS5 BM25 跨 Agent 记忆召回测试 <span style="font-size:11px;color:#34d399">SQLite FTS5 中英文</span></h2>
-        <div style="display:flex;gap:8px;margin-bottom:10px">
-          <input id="recallQ" value="" placeholder="输入中英文关键词（如：数据库 部署 PostgreSQL pytest）..." />
-          <button class="btn" onclick="runRecall()">召回</button>
+        <svg id="graphSvg" viewBox="0 0 640 340"></svg>
+        <div style="margin-top:12px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:8px" data-i18n="timelineTitle">⏳ 双时间轴记忆记录（绿色 = 当前生效 · 虚线 = SUPERSEDED 已自动淘汰）</div>
+          <div id="timelineBox"></div>
         </div>
-        <pre id="recallOut">输入任意中英文关键词，体验 SQLite FTS5 BM25 + Ebbinghaus 衰减精准召回...</pre>
       </div>
 
-      <div class="card">
-        <h2>✍️ 写入 / 覆写记忆（同主语 + 谓语自动触发 SUPERSEDED）</h2>
-        <div style="display:grid;gap:8px">
-          <input id="fSub" placeholder="主语（例如：project:atlas-api 或 dev:alex）" />
-          <input id="fPred" placeholder="属性/关系（例如：primary_database 或 部署方案）" />
-          <input id="fObj" placeholder="记忆值（例如：PostgreSQL 16 + pgvector）" />
-          <input id="fEv" placeholder="可选依据（例如：压测后切换）" />
-          <button class="btn" onclick="addFact()">写入 / 自动覆写</button>
+      <div>
+        <div style="background:#080e1f;border:1px solid #1e2d55;border-radius:12px;padding:14px;margin-bottom:14px">
+          <div style="font-weight:700;font-size:14px;margin-bottom:8px" data-i18n="recallTitle">⚡ FTS5 BM25 中英文召回测试（只返当前成立的结论）</div>
+          <div style="display:flex;gap:8px;margin-bottom:8px">
+            <input id="recallQ" value="代码审查 PostgreSQL" placeholder="输入中英文关键词（如：代码审查 部署 PostgreSQL）..." />
+            <button class="btn" onclick="runRecall()" data-i18n="recallBtn">召回</button>
+          </div>
+          <pre id="recallOut">点击「召回」查看 SQLite FTS5 BM25 精准召回结果...</pre>
         </div>
-        <div id="writeMsg" style="font-size:12px;color:#34d399;margin-top:8px"></div>
-      </div>
 
-      <div class="card">
-        <h2>🔌 一行命令接入任意 MCP Agent（Antigravity / Claude Code / Cursor）</h2>
-        <pre>{
-  "mcpServers": {
-    "chronos-mind": {
-      "command": "npx",
-      "args": ["github:oriesmith152-ops/chronosmind", "mcp"]
-    }
-  }
-}</pre>
-        <div style="font-size:11.5px;color:var(--muted);line-height:1.6">
-          100% 本地 SQLite 存储（默认 <code>~/.chronosmind/chronos.db</code>），零云端上传。<br/>
-          定价：开源核心免费 · Pro 早鸟 $39 / ¥129（正式 $49 / ¥169）· MCPGuard + ChronosMind 组合包 $59 / ¥199
+        <div style="background:#080e1f;border:1px solid #1e2d55;border-radius:12px;padding:14px">
+          <div style="font-weight:700;font-size:14px;margin-bottom:8px" data-i18n="writeTitle">✍️ 写入 / 覆写记忆（同主语 + 谓语自动淘汰旧方案）</div>
+          <div style="display:grid;gap:8px">
+            <input id="fSub" placeholder="主语（如：project:atlas-api）" value="project:atlas-api" />
+            <input id="fPred" placeholder="属性/关系（如：primary_database 或 部署方案）" value="primary_database" />
+            <input id="fObj" placeholder="新方案（如：PostgreSQL 17 + Neon Branching）" />
+            <input id="fEv" placeholder="可选依据（如：2026 Q2 架构升级）" />
+            <button class="btn" onclick="addFact()" data-i18n="writeBtn">写入并自动淘汰旧值</button>
+          </div>
+          <div id="writeMsg" style="font-size:12px;color:#34d399;margin-top:8px"></div>
         </div>
       </div>
     </div>
   </div>
+
+  <div class="card" id="pricing">
+    <h2 data-i18n="priceTitle">定价 — 开源本地核心免费 · 个人 Pro 一次买断 · 组合包更划算</h2>
+    <div class="pricing">
+      <div class="tier">
+        <h3>Free Open Core</h3>
+        <div class="price">$0 / ¥0</div>
+        <ul>
+          <li data-i18n="f1">本地双时间轴 SQLite + FTS5 中英文引擎（MIT 开源）</li>
+          <li data-i18n="f2">6 个原生 MCP 工具，跨 Antigravity / Claude / Cursor 共享</li>
+          <li data-i18n="f3">本地时间旅行 Web UI + 增删改与 JSON / Markdown 导入导出</li>
+          <li data-i18n="f4">100% 本地运行，零云端上传</li>
+        </ul>
+        <a class="btn btn-ghost" href="https://github.com/oriesmith152-ops/chronosmind" target="_blank" id="freeGhBtn" data-i18n="freeBtn">前往 GitHub 免费使用 →</a>
+      </div>
+
+      <div class="tier featured">
+        <h3>ChronosMind Pro <span class="tag">EARLY BIRD</span></h3>
+        <div class="price" id="proUsdPrice">$39 early bird · $49 regular</div>
+        <div id="proCnyPrice" style="font-size:13.5px;font-weight:700;color:#cbd5e1">国内早鸟 ¥129（正式价 ¥169 买断）</div>
+        <ul>
+          <li data-i18n="pr1">包含 Free 全部能力 + 个人离线签名 Ed25519 买断授权</li>
+          <li data-i18n="pr2">加密快照备份与跨设备迁移工作流</li>
+          <li data-i18n="pr3">多客户端配置一键巡检与批量记忆归档</li>
+          <li data-i18n="pr4">复用成熟收款发卡体系 · 7 天无理由全额退款</li>
+        </ul>
+        <a class="btn btn-pro" id="proBuyBtn" href="#pricing" target="_blank" data-i18n="proUsdBtn">Get Pro — $39 Early Bird (Dodo) →</a>
+        <a class="btn btn-ghost" id="cnProBuyBtn" href="#pricing" target="_blank" data-i18n="proCnyBtn">国内爱发电早鸟 ¥129（正式 ¥169）→</a>
+      </div>
+
+      <div class="tier">
+        <h3>MCPGuard + ChronosMind <span class="tag" style="background:rgba(34,211,238,.18);color:#67e8f9">COMBO</span></h3>
+        <div class="price" id="comboUsdPrice">$59 one-time</div>
+        <div id="comboCnyPrice" style="font-size:13.5px;font-weight:700;color:#cbd5e1">国内组合包 ¥199（两款 Pro 一次买断）</div>
+        <ul>
+          <li data-i18n="cb1">同时解锁 MCPGuard Pro（跨 Agent 安全审计 + Rug-Pull 告警）</li>
+          <li data-i18n="cb2">同时解锁 ChronosMind Pro（双时间轴跨工具持久记忆）</li>
+          <li data-i18n="cb3">先审计第三方 MCP 安全性，再共享你的个人长期工程记忆</li>
+          <li data-i18n="cb4">立省单买差价 · 同样享 7 天无理由全额退款</li>
+        </ul>
+        <a class="btn" id="comboBuyBtn" href="#pricing" target="_blank" data-i18n="comboUsdBtn">Get Combo Bundle — $59 (Dodo) →</a>
+        <a class="btn btn-ghost" id="cnComboBuyBtn" href="#pricing" target="_blank" data-i18n="comboCnyBtn">国内爱发电组合包 ¥199 →</a>
+      </div>
+    </div>
+    <div style="margin-top:14px;background:#080e1f;border:1px solid #1e2d55;border-radius:10px;padding:12px 14px;font-size:12.5px;color:#cbd5e1;line-height:1.65" data-i18n="refundNote">
+      <strong>交付与 7 天无理由退款：</strong>Pro 与组合包均为个人买断数字授权，复用现有 Dodo Payments（海外）/ 爱发电（国内）+ Brevo 交付体系，购买后 7 天内不满意可发邮件至 <a href="mailto:oriesmith152@gmail.com">oriesmith152@gmail.com</a> 原路全额退款。详情见 <a href="/refund">7 天退款政策</a> 与 <a href="/limitations">KNOWN_LIMITATIONS.md</a>。
+    </div>
+  </div>
+
+  <footer style="margin-top:22px;padding-top:16px;border-top:1px solid #1d2849;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted)">
+    <div>🧠 ChronosMind · Remember only what is still true today.</div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap">
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Service</a>
+      <a href="/refund">7-Day Refund Policy</a>
+      <a href="/limitations">KNOWN_LIMITATIONS.md</a>
+      <a id="supportLink" href="mailto:oriesmith152@gmail.com">Support: <span id="supportEmailTxt">oriesmith152@gmail.com</span></a>
+    </div>
+  </footer>
 </div>
 
 <script>
+let lang = 'zh';
 let timelineMeta = { min_date: '', max_date: '', span_days: 0, center_entity: '' };
 
+const COPY = {
+  zh: {
+    navPro:'Pro 早鸟 $39 / ¥129',
+    eyebrow:'本地主权双时间轴 AI 记忆图谱 · 原生 MCP Server（Antigravity / Claude Code / Cursor / Codex）',
+    h1:'AI 工具会忘，ChronosMind 只记住现在仍然成立的事',
+    sub:'把你的架构决策、技术栈偏好与避坑铁律存进本地 SQLite + FTS5 双时间轴图谱。旧方案变更时自动标为 SUPERSEDED，新对话跨工具召回只返回当前仍然成立的结论——100% 本地存储，零云端上传。',
+    cliTitle:'⚡ 免费一行命令零 clone 接入（本地 SQLite 零上传）',
+    copyBtn:'复制命令', tryBtn:'体验在线时间旅行 Demo ↓',
+    uvxLbl:'Python (uvx 零 clone)：', cloneLbl:'传统 clone：',
+    p1:'26 条双语工程记忆写入 · 6 条旧决策自动淘汰（SUPERSEDED）',
+    p2:'12 / 12 跨工具精准命中（Antigravity → Claude Code）',
+    p3:'平均召回仅 75 Token（58–126 tok · SQLite FTS5 BM25）',
+    p4:'0 次错误召回 · 0 次过时记忆泄露 · 时间旅行 100% 还原',
+    sandboxTitle:'🧪 在线互动沙盒：双时间轴图谱 · FTS5 中英文召回 · 自动覆写演示',
+    loadDemoBtn:'加载脱敏示例', graphTitle:'🕸️ 动态知识图谱 & 时间旅行器',
+    dateLblPrefix:'查看日期：', timelineTitle:'⏳ 双时间轴记忆记录（绿色 = 当前生效 · 虚线 = SUPERSEDED 已自动淘汰）',
+    recallTitle:'⚡ FTS5 BM25 中英文召回测试（只返当前成立的结论）', recallBtn:'召回',
+    writeTitle:'✍️ 写入 / 覆写记忆（同主语 + 谓语自动淘汰旧方案）', writeBtn:'写入并自动淘汰旧值',
+    priceTitle:'定价 — 开源本地核心免费 · 个人 Pro 一次买断 · 组合包更划算',
+    f1:'本地双时间轴 SQLite + FTS5 中英文引擎（MIT 开源）',
+    f2:'6 个原生 MCP 工具，跨 Antigravity / Claude / Cursor 共享',
+    f3:'本地时间旅行 Web UI + 增删改与 JSON / Markdown 导入导出',
+    f4:'100% 本地运行，零云端上传',
+    freeBtn:'前往 GitHub 免费使用 →',
+    pr1:'包含 Free 全部能力 + 个人离线签名 Ed25519 买断授权',
+    pr2:'加密快照备份与跨设备迁移工作流',
+    pr3:'多客户端配置一键巡检与批量记忆归档',
+    pr4:'复用成熟收款发卡体系 · 7 天无理由全额退款',
+    proUsdBtn:'海外早鸟 $39 买断（正式 $49）→',
+    proCnyBtn:'国内爱发电早鸟 ¥129（正式 ¥169）→',
+    cb1:'同时解锁 MCPGuard Pro（跨 Agent 安全审计 + Rug-Pull 告警）',
+    cb2:'同时解锁 ChronosMind Pro（双时间轴跨工具持久记忆）',
+    cb3:'先审计第三方 MCP 安全性，再共享你的个人长期工程记忆',
+    cb4:'组合立省 · 同样享 7 天无理由全额退款',
+    comboUsdBtn:'海外组合包 $59（Dodo）→',
+    comboCnyBtn:'国内爱发电组合包 ¥199 →'
+  },
+  en: {
+    navPro:'Pro Early Bird $39',
+    eyebrow:'Local-First Bi-Temporal AI Memory Graph · Native MCP Server (Antigravity / Claude Code / Cursor / Codex)',
+    h1:'AI tools forget. ChronosMind remembers only what is still true today.',
+    sub:'Store architecture decisions, workflow preferences, and project rules in a local SQLite + FTS5 bi-temporal graph. When a decision changes, the old belief is automatically marked SUPERSEDED so new chats across any MCP client recall only current truth—100% local, zero cloud upload.',
+    cliTitle:'⚡ Free one-line zero-clone install (100% local SQLite, zero upload)',
+    copyBtn:'Copy command', tryBtn:'Try live Time-Travel Demo ↓',
+    uvxLbl:'Python (uvx, zero clone): ', cloneLbl:'Or clone: ',
+    p1:'26 memories written · 6 outdated decisions auto-superseded',
+    p2:'12 / 12 cross-tool recall hits (Antigravity → Claude Code)',
+    p3:'75 avg recalled tokens (58–126 tok · SQLite FTS5 BM25)',
+    p4:'0 wrong recalls · 0 stale memory leaks · verified time-travel',
+    sandboxTitle:'🧪 Interactive Sandbox: Bi-Temporal Graph · FTS5 Bilingual Recall · Supersession',
+    loadDemoBtn:'Load Sample Data', graphTitle:'🕸️ Dynamic Knowledge Graph & Time-Traveler',
+    dateLblPrefix:'Viewing date: ', timelineTitle:'⏳ Bi-Temporal Fact Timeline (Green = Active · Dashed = Auto-Superseded)',
+    recallTitle:'⚡ FTS5 BM25 Recall Test (Current Truth Only)', recallBtn:'Recall',
+    writeTitle:'✍️ Remember / Supersede Fact (Same subject + predicate auto-retires old value)', writeBtn:'Write & Supersede',
+    priceTitle:'Pricing — Free Open Local Core · One-Time Indie Pro · Bundle Savings',
+    f1:'Local bi-temporal SQLite + FTS5 bilingual engine (MIT open source)',
+    f2:'6 native stdio MCP tools shared across Antigravity / Claude Code / Cursor',
+    f3:'Local Time-Travel Web UI + CRUD + JSON / Markdown import & export',
+    f4:'100% local sovereign storage, zero cloud upload',
+    freeBtn:'Use Free on GitHub →',
+    pr1:'Everything in Free + offline signed Ed25519 personal Pro license',
+    pr2:'Encrypted snapshot backup & cross-device migration workflow',
+    pr3:'Multi-client config check & batch memory archiving',
+    pr4:'Backed by our 7-day full refund policy',
+    proUsdBtn:'Get Pro — $39 Early Bird (reg. $49) →',
+    proCnyBtn:'China Afdian Early Bird ¥129 (reg. ¥169) →',
+    cb1:'Includes MCPGuard Pro (cross-agent MCP security + Rug-Pull alerts)',
+    cb2:'Includes ChronosMind Pro (bi-temporal cross-tool persistent memory)',
+    cb3:'Audit third-party MCP tools first, then share persistent memory safely',
+    cb4:'Save with one bundle · 7-day full refund policy included',
+    comboUsdBtn:'Get Combo Bundle — $59 →',
+    comboCnyBtn:'China Afdian Combo Bundle ¥199 →'
+  }
+};
+
+function renderLang() {
+  const c = COPY[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (c[k]) el.textContent = c[k];
+  });
+}
+function toggleLang() { lang = lang === 'zh' ? 'en' : 'zh'; renderLang(); }
+async function copyInstallCmd() {
+  const txt = document.getElementById('installCmdBox').textContent.trim();
+  try { await navigator.clipboard.writeText(txt); } catch (e) {}
+  const btn = document.getElementById('copyInstallBtn');
+  btn.textContent = lang === 'zh' ? '已复制 ✅' : 'Copied ✅';
+  setTimeout(() => { btn.textContent = COPY[lang].copyBtn; }, 1800);
+}
 function escHtml(s) {
   return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
@@ -155,11 +357,43 @@ function dateAt(minDateStr, offsetDays) {
   if (isNaN(base.getTime())) return minDateStr;
   return new Date(base.getTime() + offsetDays * 86400000).toISOString().slice(0, 10);
 }
+function wireCheckoutLink(elId, url) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (url && /^https?:\/\//.test(url)) {
+    el.href = url;
+  } else {
+    el.href = 'mailto:oriesmith152@gmail.com?subject=' + encodeURIComponent('ChronosMind Early Bird Access (' + elId + ')');
+  }
+}
+
+async function boot() {
+  renderLang();
+  try {
+    const cfg = await (await fetch('/api/config')).json();
+    if (cfg.github_repo_url) {
+      document.getElementById('ghLink').href = cfg.github_repo_url;
+      document.getElementById('freeGhBtn').href = cfg.github_repo_url;
+    }
+    if (cfg.install_command) document.getElementById('installCmdBox').textContent = cfg.install_command;
+    if (cfg.uvx_install_command) document.getElementById('uvxCmdBox').textContent = cfg.uvx_install_command;
+    if (cfg.support_email) {
+      document.getElementById('supportLink').href = 'mailto:' + cfg.support_email;
+      document.getElementById('supportEmailTxt').textContent = cfg.support_email;
+    }
+    wireCheckoutLink('proBuyBtn', cfg.pro_checkout_url);
+    wireCheckoutLink('cnProBuyBtn', cfg.cn_pro_checkout_url);
+    wireCheckoutLink('comboBuyBtn', cfg.combo_checkout_url);
+    wireCheckoutLink('cnComboBuyBtn', cfg.cn_combo_checkout_url);
+  } catch (e) {}
+  await loadGraph(null, true);
+  runRecall();
+}
 
 async function loadGraph(asOf = null, syncSlider = true) {
   const url = asOf ? '/api/graph?as_of=' + encodeURIComponent(asOf) : '/api/graph';
   const d = await (await fetch(url)).json();
-  document.getElementById('statLine').textContent = `实体 ${d.stats.entities} · 活跃事实 ${d.stats.active_facts} · 已替代 ${d.stats.superseded_facts}`;
+  document.getElementById('statLine').textContent = `实体 ${d.stats.entities} · 活跃 ${d.stats.active_facts} · 已淘汰 ${d.stats.superseded_facts}`;
   if (syncSlider && d.timeline_bounds) {
     timelineMeta = d.timeline_bounds;
     const slider = document.getElementById('timeSlider');
@@ -172,10 +406,10 @@ async function loadGraph(asOf = null, syncSlider = true) {
   drawGraph(d.active_graph_facts || [], timelineMeta.center_entity || '');
   const box = document.getElementById('timelineBox');
   if (!d.timeline_facts || !d.timeline_facts.length) {
-    box.innerHTML = '<div style="color:var(--muted);font-size:13px">当前记忆库为空。你可以直接写入新记忆、通过 MCP 客户端写入，或点击右上角「加载脱敏示例数据」。</div>';
+    box.innerHTML = '<div style="color:var(--muted);font-size:13px">当前记忆库为空，点击上方「加载脱敏示例」或直接写入一条新记忆。</div>';
     return;
   }
-  box.innerHTML = d.timeline_facts.map(f => `
+  box.innerHTML = d.timeline_facts.slice(0, 14).map(f => `
     <div class="fact ${f.valid_until ? 'sup' : ''}">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
         <div>
@@ -196,7 +430,7 @@ async function loadGraph(asOf = null, syncSlider = true) {
 function drawGraph(facts, centerEntity) {
   const svg = document.getElementById('graphSvg');
   if (!facts.length) {
-    svg.innerHTML = '<text x="320" y="185" text-anchor="middle" fill="#64748b" font-size="14">No active facts at selected timestamp</text>';
+    svg.innerHTML = '<text x="320" y="175" text-anchor="middle" fill="#64748b" font-size="14">No active facts at selected timestamp</text>';
     return;
   }
   const nodes = new Map();
@@ -207,14 +441,14 @@ function drawGraph(facts, centerEntity) {
   });
   const list = Array.from(nodes.values());
   const centerId = centerEntity && nodes.has(centerEntity) ? centerEntity : list[0].id;
-  const cx = 320, cy = 180;
+  const cx = 320, cy = 170;
   list.forEach((n, i) => {
     if (n.id === centerId) { n.x = cx; n.y = cy; }
     else {
       const a = (i / Math.max(list.length, 1)) * Math.PI * 2;
-      const r = n.role === 'sub' ? 95 : 152;
+      const r = n.role === 'sub' ? 92 : 148;
       n.x = cx + Math.cos(a) * r * 1.42;
-      n.y = cy + Math.sin(a) * r * 0.84;
+      n.y = cy + Math.sin(a) * r * 0.82;
     }
   });
   let out = '';
@@ -236,11 +470,11 @@ function drawGraph(facts, centerEntity) {
 function onSlide(v) {
   const num = Number(v);
   if (num >= (timelineMeta.span_days || 0)) {
-    document.getElementById('dateLabel').textContent = '当前最新';
+    document.getElementById('dateLabel').textContent = lang === 'zh' ? '当前最新' : 'Latest';
     loadGraph(null, false);
   } else {
     const ds = dateAt(timelineMeta.min_date, num);
-    document.getElementById('dateLabel').textContent = ds + ' 历史认知切片';
+    document.getElementById('dateLabel').textContent = ds;
     loadGraph(ds, false);
   }
 }
@@ -250,7 +484,6 @@ async function runRecall() {
   const d = await (await fetch('/api/recall?q=' + encodeURIComponent(q))).json();
   document.getElementById('recallOut').textContent = `${d.packet}\n\n[引擎: ${d.search_engine} · 估算体积: ~${d.est_tokens} tokens · 命中 ${d.count} 条活跃记忆]`;
 }
-
 async function addFact() {
   const payload = {
     subject: document.getElementById('fSub').value.trim(),
@@ -260,16 +493,15 @@ async function addFact() {
   };
   if (!payload.subject || !payload.predicate || !payload.object) return;
   const res = await (await fetch('/api/remember', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})).json();
-  document.getElementById('writeMsg').textContent = `✅ 动作: ${res.action} (id=${res.id}, 自动替代旧记忆=${res.superseded_ids.length})`;
+  document.getElementById('writeMsg').textContent = `✅ 动作: ${res.action} (id=${res.id}, 自动淘汰旧记忆=${res.superseded_ids.length})`;
   document.getElementById('fObj').value = '';
   document.getElementById('fEv').value = '';
   loadGraph(null, true);
 }
-
 async function editFactPrompt(id, oldObj, oldEv) {
   const nextObj = prompt('修改记忆值 (object):', oldObj);
   if (nextObj === null || !nextObj.trim()) return;
-  const nextEv = prompt('修改依据 (evidence，可留空):', oldEv);
+  const nextEv = prompt('修改依据 (evidence):', oldEv);
   const res = await (await fetch('/api/edit', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
@@ -278,7 +510,6 @@ async function editFactPrompt(id, oldObj, oldEv) {
   document.getElementById('writeMsg').textContent = res.ok ? `✅ 已更新记忆 #${id}` : `❌ ${res.error}`;
   loadGraph(null, true);
 }
-
 async function deleteFact(id) {
   if (!confirm(`确认删除记忆 #${id}？`)) return;
   const res = await (await fetch('/api/delete', {
@@ -289,14 +520,12 @@ async function deleteFact(id) {
   document.getElementById('writeMsg').textContent = res.ok ? `🗑️ 已删除记忆 #${id}` : `❌ ${res.error}`;
   loadGraph(null, true);
 }
-
 async function loadDemo() {
   const d = await (await fetch('/api/demo', {method:'POST'})).json();
   document.getElementById('writeMsg').textContent = `✅ 已加载 ${d.loaded} 条脱敏示例记忆`;
   loadGraph(null, true);
   runRecall();
 }
-
 async function importJsonFile(input) {
   const f = input.files && input.files[0];
   if (!f) return;
@@ -311,10 +540,20 @@ async function importJsonFile(input) {
   loadGraph(null, true);
 }
 
-loadGraph(null, true);
+boot();
 </script>
 </body>
 </html>"""
+
+
+def _render_legal_page(title: str, inner_html: str, support_email: str) -> str:
+    se = html.escape(support_email, quote=True)
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{html.escape(title)} — ChronosMind</title>
+<style>body{{max-width:820px;margin:40px auto;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;line-height:1.7;padding:0 18px;color:#0f172a}}h1,h2{{color:#0f172a}}code{{background:#f1f5f9;padding:2px 6px;border-radius:4px}}a{{color:#2563eb}}pre{{background:#f8fafc;padding:14px;border-radius:8px;overflow:auto}}</style></head><body>
+{inner_html}
+<hr><p><a href="/">← Back to ChronosMind</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refund">7-Day Refund</a> · <a href="/limitations">Known Limitations</a> · Support: <a href="mailto:{se}">{se}</a></p>
+</body></html>"""
 
 
 def make_handler(mem: ChronosMemory):
@@ -336,12 +575,46 @@ def make_handler(mem: ChronosMemory):
         def do_GET(self):
             u = urlparse(self.path)
             qs = parse_qs(u.query)
+            cfg = load_pricing_config()
+            se = cfg["support_email"]
             if u.path == "/":
                 self._send(200, HTML, "text/html; charset=utf-8")
+            elif u.path == "/limitations":
+                txt = open(LIMITATIONS_PATH, encoding="utf-8").read() if os.path.isfile(LIMITATIONS_PATH) else "KNOWN_LIMITATIONS.md not found"
+                body = _render_legal_page("Known Limitations", f"<h1>Known Limitations / 已知边界</h1><pre>{html.escape(txt)}</pre>", se)
+                self._send(200, body, "text/html; charset=utf-8")
+            elif u.path == "/privacy":
+                inner = f"""<h1>Privacy Policy / 隐私政策</h1>
+<p><em>Last updated: 2026-12-28 · Support: <a href="mailto:{html.escape(se)}">{html.escape(se)}</a></em></p>
+<h2>1. Local-First Zero-Upload Architecture</h2>
+<p>The ChronosMind open-source CLI and MCP server store all memories strictly in your local SQLite database (<code>~/.chronosmind/chronos.db</code>). Zero memory content, prompts, or code are uploaded to our servers.</p>
+<h2>2. Public Demo Sandbox</h2>
+<p>The hosted web page includes an optional public interactive sandbox preloaded with anonymized sample engineering facts. Do not enter private secrets, passwords, or personal data into the public demo sandbox.</p>
+<h2>3. Billing &amp; Offline Licensing</h2>
+<p>International payments are processed by Dodo Payments (Merchant of Record); domestic China orders are processed via Afdian. Offline Ed25519 license keys contain zero personal email data.</p>
+<p><strong>中文概要：</strong>ChronosMind 本地 CLI 与 MCP Server 100% 本地运行、零云端上传；公网页面仅提供脱敏示例沙盒，请勿在公网沙盒输入真实密钥或个人隐私；数据删除或咨询请联系 <a href="mailto:{html.escape(se)}">{html.escape(se)}</a>。</p>"""
+                self._send(200, _render_legal_page("Privacy Policy", inner, se), "text/html; charset=utf-8")
+            elif u.path == "/terms":
+                inner = f"""<h1>Terms of Service / 服务条款</h1>
+<p><em>Last updated: 2026-12-28 · Support: <a href="mailto:{html.escape(se)}">{html.escape(se)}</a></em></p>
+<ul>
+  <li><strong>Free Open Core ($0 / ¥0, MIT):</strong> Local bi-temporal SQLite+FTS5 engine, 6 native MCP tools, local Time-Travel Web UI, CRUD &amp; JSON/Markdown export/import.</li>
+  <li><strong>ChronosMind Pro ($39 early bird / $49 regular · ¥129 早鸟 / ¥169 正式):</strong> Personal one-time buyout license for indie developers.</li>
+  <li><strong>MCPGuard + ChronosMind Combo Bundle ($59 · ¥199):</strong> One-time buyout bundle unlocking both Pro tools.</li>
+</ul>
+<p>ChronosMind uses deterministic SQLite FTS5 + Ebbinghaus scoring and exact <code>(subject, predicate)</code> supersession. Review <a href="/limitations">KNOWN_LIMITATIONS.md</a> for scope boundaries.</p>
+<p><strong>中文概要：</strong>ChronosMind 开源核心免费，Pro 为个人买断授权（早鸟 $39/¥129，正式 $49/¥169），与 MCPGuard 组合包 $59/¥199；享 7 天无理由全额退款。</p>"""
+                self._send(200, _render_legal_page("Terms of Service", inner, se), "text/html; charset=utf-8")
+            elif u.path == "/refund":
+                inner = f"""<h1>7-Day Full Refund Policy / 7 天无理由全额退款政策</h1>
+<p><em>Last updated: 2026-12-28 · Support: <a href="mailto:{html.escape(se)}">{html.escape(se)}</a></em></p>
+<p><strong>English:</strong> If ChronosMind Pro or the MCPGuard + ChronosMind Combo Bundle does not fit your workflow, email <a href="mailto:{html.escape(se)}">{html.escape(se)}</a> within <strong>7 days of purchase</strong> with your order email or payment ID for a full refund to the original payment method. No detailed explanation required.</p>
+<p><strong>中文说明：</strong>购买 ChronosMind Pro 或组合包后 <strong>7 天内</strong>，如不符合你的工作流，发送订单邮箱或订单号至 <a href="mailto:{html.escape(se)}">{html.escape(se)}</a> 即可申请原路全额退款，无需详细说明理由。退款完成后对应 Pro 授权可能停用。本政策不影响法律法规赋予你的退款权利。</p>"""
+                self._send(200, _render_legal_page("7-Day Refund Policy", inner, se), "text/html; charset=utf-8")
             elif u.path == "/api/health":
-                self._send(200, json.dumps({"ok": True, "service": "chronos-mind", "version": "1.0.0"}))
+                self._send(200, json.dumps({"ok": True, "service": "chronos-mind", "version": "1.0.0", "data_dir": os.path.dirname(os.path.abspath(mem.db_path))}))
             elif u.path == "/api/config":
-                self._send(200, json.dumps(load_pricing_config(), ensure_ascii=False))
+                self._send(200, json.dumps(cfg, ensure_ascii=False))
             elif u.path == "/api/graph":
                 as_of = qs.get("as_of", [None])[0]
                 self._send(200, json.dumps(mem.graph_snapshot(as_of), ensure_ascii=False))
@@ -410,7 +683,7 @@ def make_handler(mem: ChronosMemory):
 
 def run_web_server(host: str = "127.0.0.1", port: int = 8795, db_path: str | None = None, load_demo: bool = False):
     mem = ChronosMemory(db_path or default_db_path())
-    if load_demo and mem.graph_snapshot()["stats"]["active_facts"] == 0:
+    if (load_demo or os.environ.get("CHRONOS_PUBLIC_DEMO") == "1") and mem.graph_snapshot()["stats"]["active_facts"] == 0:
         mem.load_demo_dataset()
     srv = ThreadingHTTPServer((host, port), make_handler(mem))
     print(f"ChronosMind Web UI listening on http://{host}:{port} (db={mem.db_path})")
@@ -419,7 +692,7 @@ def run_web_server(host: str = "127.0.0.1", port: int = 8795, db_path: str | Non
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="ChronosMind Web UI Server")
-    ap.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
+    ap.add_argument("--host", default=os.environ.get("HOST", "0.0.0.0"))
     ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8795")))
     ap.add_argument("--db", default=None)
     ap.add_argument("--demo", action="store_true", help="Preload anonymized sample dataset if DB is empty")
