@@ -76,147 +76,301 @@ HTML = r"""<!doctype html>
 <meta name="twitter:description" content="AI tools forget. Remember only what is still true today. 100-memory cross-tool benchmark: 30/30 hits, 175 avg tokens, 0 stale/expired leaks." />
 <meta name="twitter:image" content="https://chronosmind-production.up.railway.app/og-en.png" />
 <style>
-  :root { --bg:#070b18; --card:#10172b; --card2:#0b1224; --border:#212f55; --text:#edf2ff; --muted:#94a3b8; --violet:#8b5cf6; --cyan:#22d3ee; --green:#10b981; --amber:#f59e0b; --red:#ef4444; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","SF Pro Display",sans-serif; background:radial-gradient(circle at 80% 0%,#1e1b4b,#070b18 55%); color:var(--text); }
-  .wrap { max-width:1200px; margin:0 auto; padding:24px 20px 76px; }
-  nav { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:22px; }
-  .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; }
-  .tag { background:rgba(139,92,246,.2); color:#c4b5fd; font-size:11px; padding:3px 9px; border-radius:999px; font-weight:700; }
-  .hero { background:linear-gradient(135deg,rgba(30,41,89,.86),rgba(15,23,42,.95)); border:1px solid #2c3f75; border-radius:20px; padding:30px; margin-bottom:18px; }
-  .eyebrow { color:var(--cyan); font-size:12.5px; font-weight:700; margin-bottom:8px; }
-  .hero h1 { margin:0 0 12px; font-size:34px; line-height:1.22; letter-spacing:-0.5px; }
-  .hero p { margin:0 0 16px; color:#cbd5e1; font-size:15px; max-width:880px; line-height:1.65; }
-  .proof-bar { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin:16px 0 8px; }
-  .proof-item { background:#091024; border:1px solid #1e2d55; border-radius:12px; padding:12px 14px; font-size:13px; font-weight:700; color:#e2e8f0; }
-  .proof-note { font-size:12px; color:var(--muted); margin-bottom:18px; line-height:1.55; }
-  .grid2 { display:grid; grid-template-columns:1.22fr 1fr; gap:16px; }
-  @media (max-width:920px) { .grid2 { grid-template-columns:1fr; } .hero h1 { font-size:26px; } }
-  .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px; margin-bottom:18px; }
-  .card h2 { margin:0 0 10px; font-size:17px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
-  .btn { background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; border:none; border-radius:10px; padding:9px 15px; font-weight:700; cursor:pointer; font-size:13px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
-  .btn:hover { filter:brightness(1.12); }
-  .btn-pro { background:linear-gradient(135deg,#7c3aed,#db2777); }
-  .btn-ghost { background:#131f3d; border:1px solid var(--border); }
-  .btn-danger { background:#3b111a; border:1px solid #7f1d1d; color:#fca5a5; }
-  .btn-sm { padding:4px 9px; font-size:11.5px; border-radius:7px; }
-  input { background:#080d1c; color:var(--text); border:1px solid var(--border); border-radius:9px; padding:9px 11px; font-size:13px; width:100%; }
-  .fact { background:#0a1124; border:1px solid #1d2a4e; border-radius:10px; padding:10px; margin-bottom:8px; font-size:12.5px; }
-  .fact.sup { opacity:0.6; border-style:dashed; }
-  .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:700; }
-  .active-p { background:rgba(16,185,129,.18); color:#34d399; }
-  .sup-p { background:rgba(245,158,11,.18); color:#fbbf24; }
-  pre { background:#060a15; border:1px solid #1c294a; border-radius:10px; padding:12px; overflow:auto; font-size:12px; line-height:1.55; color:#a5f3fc; white-space:pre-wrap; }
-  code { background:#060a15; padding:2px 6px; border-radius:6px; font-size:12px; color:#93c5fd; }
-  svg { width:100%; height:340px; background:#060a15; border-radius:12px; border:1px solid #1c294a; }
-  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .pricing { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
-  .tier { background:var(--card2); border:1px solid var(--border); border-radius:16px; padding:20px; display:flex; flex-direction:column; gap:10px; }
-  .tier.featured { border-color:#7c3aed; box-shadow:0 0 28px rgba(124,58,237,.18); }
-  .price { font-size:22px; font-weight:800; color:var(--cyan); }
-  ul { margin:0; padding-left:18px; color:#cbd5e1; font-size:13px; line-height:1.7; }
-  a { color:#93c5fd; }
+  :root {
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --glass: rgba(255, 255, 255, 0.70);
+    --glass-strong: rgba(255, 255, 255, 0.85);
+    --glass-border: rgba(255, 255, 255, 0.92);
+    --hairline: #e5e5ea;
+    --text: #1d1d1f;
+    --muted: #86868b;
+    --blue: #0066cc;
+    --blue-hover: #0055b3;
+    --r-sm: 12px;
+    --r-md: 20px;
+    --r-lg: 28px;
+    --r-pill: 999px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(29, 29, 31, 0.04), 0 16px 40px rgba(29, 29, 31, 0.06), 0 2px 8px rgba(29, 29, 31, 0.03);
+    --shadow-float: inset 0 1px 0 #ffffff, 0 24px 56px rgba(29, 29, 31, 0.09), 0 4px 12px rgba(29, 29, 31, 0.04);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .ambient {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(62% 48% at 16% 8%, rgba(204, 224, 248, 0.56), transparent 68%),
+      radial-gradient(54% 46% at 86% 14%, rgba(216, 226, 244, 0.52), transparent 66%),
+      radial-gradient(56% 52% at 50% 82%, rgba(226, 232, 240, 0.46), transparent 70%),
+      linear-gradient(180deg, #ffffff 0%, #f5f5f7 44%, #f5f5f7 100%);
+    animation: ambientBreath 20s ease-in-out infinite alternate;
+  }
+  @keyframes ambientBreath {
+    0% { transform: scale(1) translate3d(0, 0, 0); }
+    100% { transform: scale(1.03) translate3d(0, -10px, 0); }
+  }
+  @keyframes glassRise {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .nav-shell { position: sticky; top: 16px; z-index: 40; max-width: 1080px; margin: 16px auto 0; padding: 0 24px; }
+  nav {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    padding: 12px 20px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-pill);
+    box-shadow: var(--shadow-glass);
+  }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; letter-spacing: -0.02em; }
+  .tag { background: rgba(29, 29, 31, 0.06); color: var(--muted); font-size: 11px; padding: 4px 10px; border-radius: var(--r-pill); font-weight: 600; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px 96px; }
+  .screen { padding: 72px 0; animation: glassRise 0.7s var(--ease) both; }
+  .screen + .screen { border-top: 1px solid var(--hairline); }
+  .screen-head { text-align: center; max-width: 760px; margin: 0 auto 40px; }
+  .eyebrow { color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0.02em; margin-bottom: 12px; }
+  .hero-screen { padding: 80px 0 72px; text-align: center; }
+  .hero-screen h1 {
+    margin: 0 auto 16px; max-width: 860px;
+    font-size: clamp(34px, 5vw, 54px); font-weight: 700; line-height: 1.10; letter-spacing: -0.036em; color: var(--text);
+  }
+  .hero-sub { margin: 0 auto 40px; max-width: 680px; color: var(--muted); font-size: 18px; line-height: 1.56; }
+  .screen-head h2 { margin: 0 0 12px; font-size: clamp(28px, 3.8vw, 40px); font-weight: 700; line-height: 1.14; letter-spacing: -0.03em; color: var(--text); }
+  .screen-head p { margin: 0; font-size: 17px; line-height: 1.56; color: var(--muted); }
+  .card {
+    background: var(--glass);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-lg);
+    padding: 32px;
+    box-shadow: var(--shadow-glass);
+  }
+  .hero-dock { max-width: 860px; margin: 0 auto; text-align: left; }
+  .proof-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 0 auto 16px; }
+  @media (max-width: 860px) { .proof-bar { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { .proof-bar { grid-template-columns: 1fr; } }
+  .proof-item {
+    background: var(--glass);
+    backdrop-filter: saturate(180%) blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-md);
+    padding: 24px 20px;
+    font-size: 15px; font-weight: 600; line-height: 1.45; color: var(--text);
+    box-shadow: var(--shadow-glass);
+    transition: transform 0.36s var(--ease), box-shadow 0.36s var(--ease);
+  }
+  .proof-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-float); }
+  .proof-note { font-size: 13.5px; color: var(--muted); text-align: center; line-height: 1.65; max-width: 820px; margin: 0 auto; }
+  .grid2 { display: grid; grid-template-columns: 1.22fr 1fr; gap: 24px; }
+  @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+  .sub-panel { background: rgba(255, 255, 255, 0.78); border: 1px solid var(--hairline); border-radius: var(--r-md); padding: 20px; }
+  .nav-link {
+    background: transparent; border: none; color: var(--text); font-size: 13px; font-weight: 500;
+    padding: 8px 12px; border-radius: var(--r-pill); text-decoration: none; cursor: pointer;
+    transition: background 0.22s ease, color 0.22s ease;
+  }
+  .nav-link:hover { background: rgba(29, 29, 31, 0.05); color: var(--blue); text-decoration: none; }
+  .btn {
+    background: var(--blue); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: var(--r-pill); padding: 10px 18px; font-weight: 600; cursor: pointer; font-size: 13.5px;
+    text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(0, 102, 204, 0.18);
+    transition: transform 0.32s var(--ease), background 0.22s ease, box-shadow 0.32s var(--ease);
+  }
+  .btn:hover { background: var(--blue-hover); transform: translateY(-1px); text-decoration: none; }
+  .btn:active { transform: scale(0.98); }
+  .btn-pro { background: var(--blue); }
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.80); color: var(--text); border: 1px solid rgba(29, 29, 31, 0.10);
+    box-shadow: inset 0 1px 0 #ffffff, 0 2px 6px rgba(29, 29, 31, 0.04);
+  }
+  .btn-ghost:hover { background: #ffffff; color: var(--blue); }
+  .btn-danger { background: rgba(255, 59, 48, 0.10); border: none; color: #c81e1e; box-shadow: none; }
+  .btn-danger:hover { background: rgba(255, 59, 48, 0.16); color: #991b1b; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  input {
+    background: rgba(255, 255, 255, 0.90); color: var(--text); border: 1px solid var(--hairline);
+    border-radius: var(--r-sm); padding: 10px 14px; font-size: 13.5px; width: 100%; outline: none;
+  }
+  input:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(0, 102, 204, 0.12); background: #ffffff; }
+  input[type=range] { padding: 0; border: none; background: transparent; accent-color: var(--blue); }
+  .fact { background: rgba(255, 255, 255, 0.84); border: 1px solid var(--hairline); border-radius: var(--r-sm); padding: 12px 14px; margin-bottom: 10px; font-size: 13px; }
+  .fact.sup { opacity: 0.62; border-style: dashed; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: var(--r-pill); font-size: 11px; font-weight: 600; border: none; }
+  .active-p { background: rgba(52, 199, 89, 0.14); color: #1b7f37; }
+  .sup-p { background: rgba(29, 29, 31, 0.08); color: #515154; }
+  pre {
+    background: rgba(245, 245, 247, 0.92); border: 1px solid var(--hairline); border-radius: var(--r-sm);
+    padding: 14px; overflow: auto; font-size: 12px; line-height: 1.55; color: var(--text); white-space: pre-wrap;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  code { background: rgba(29, 29, 31, 0.06); padding: 2px 6px; border-radius: 6px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: var(--text); }
+  svg { width: 100%; height: 340px; background: rgba(255, 255, 255, 0.78); border-radius: var(--r-md); border: 1px solid var(--hairline); }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pricing { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: stretch; }
+  @media (max-width: 860px) { .pricing { grid-template-columns: 1fr; } }
+  .tier {
+    background: var(--glass);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-lg);
+    padding: 28px 24px;
+    display: flex; flex-direction: column; gap: 12px;
+    box-shadow: var(--shadow-glass);
+    transition: transform 0.36s var(--ease), box-shadow 0.36s var(--ease);
+  }
+  .tier:hover { transform: translateY(-3px); box-shadow: var(--shadow-float); }
+  .tier.featured {
+    background: var(--glass-strong);
+    box-shadow: inset 0 1px 0 #ffffff, 0 24px 56px rgba(0, 102, 204, 0.10), 0 4px 12px rgba(29, 29, 31, 0.04);
+  }
+  .tier h3 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+  .price { font-size: 24px; font-weight: 700; letter-spacing: -0.025em; color: var(--text); }
+  ul { margin: 4px 0 8px; padding-left: 18px; color: #424245; font-size: 14px; line-height: 1.7; flex: 1; }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  footer {
+    margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--hairline);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+    font-size: 13px; color: var(--muted);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ambient, .screen { animation: none; }
+    .btn, .tier, .proof-item { transition: none; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="ambient" aria-hidden="true"></div>
+<div class="nav-shell">
   <nav>
-    <div class="logo">🧠 ChronosMind <span class="tag">v1.0</span> <span class="tag" style="background:rgba(16,185,129,.18);color:#34d399">100% LOCAL</span></div>
-    <div class="bar">
-      <button class="btn btn-ghost" onclick="toggleLang()" id="langBtn">EN / 中文</button>
-      <a class="btn btn-ghost" href="/benchmark" target="_blank">100 条复现报告</a>
-      <a class="btn btn-ghost" href="/limitations" target="_blank">KNOWN_LIMITATIONS.md</a>
-      <a class="btn btn-ghost" id="ghLink" href="https://github.com/oriesmith152-ops/chronosmind" target="_blank">GitHub</a>
-      <a class="btn btn-pro" href="#pricing" data-i18n="navPro">Pro 早鸟 $39 / ¥129</a>
+    <div class="logo">ChronosMind <span class="tag">v1.0</span> <span class="tag">100% LOCAL</span></div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
+      <button class="nav-link" onclick="toggleLang()" id="langBtn">EN / 中文</button>
+      <a class="nav-link" href="/benchmark" target="_blank">100 条复现报告</a>
+      <a class="nav-link" href="/limitations" target="_blank">Known Limitations</a>
+      <a class="nav-link" id="ghLink" href="https://github.com/oriesmith152-ops/chronosmind" target="_blank">GitHub</a>
+      <a class="btn btn-pro" href="#pricing" data-i18n="navPro" style="padding:8px 16px;font-size:13px">Pro 早鸟 $39 / ¥129</a>
     </div>
   </nav>
+</div>
 
-  <section class="hero">
+<div class="wrap">
+  <section class="hero-screen">
     <div class="eyebrow" data-i18n="eyebrow">本地主权双时间轴 AI 记忆图谱 · 原生 MCP Server（Antigravity / Claude Code / Cursor / Codex）</div>
     <h1 data-i18n="h1">AI 工具会忘，ChronosMind 只记住现在仍然成立的事</h1>
-    <p data-i18n="sub">把你的架构决策、技术栈偏好与避坑铁律存进本地 SQLite + FTS5 双时间轴图谱。旧方案变更时自动标为 SUPERSEDED，新对话跨工具召回只返回当前仍然成立的结论——100% 本地存储，零云端上传。</p>
+    <p class="hero-sub" data-i18n="sub">把你的架构决策、技术栈偏好与避坑铁律存进本地 SQLite + FTS5 双时间轴图谱。旧方案变更时自动标为 SUPERSEDED，新对话跨工具召回只返回当前仍然成立的结论——100% 本地存储，零云端上传。</p>
 
-    <div style="background:#080e1f;border:1px solid #1e2d55;border-radius:12px;padding:13px 15px">
-      <div style="font-size:12.5px;font-weight:700;color:#7dd3fc;margin-bottom:8px" data-i18n="cliTitle">⚡ 免费一行命令零 clone 接入（本地 SQLite 零上传）</div>
+    <div class="card hero-dock" style="padding:24px 28px">
+      <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px" data-i18n="cliTitle">免费一行命令零 clone 接入（本地 SQLite 零上传）</div>
       <div class="bar">
-        <code id="installCmdBox" style="flex:1;min-width:260px;padding:9px 11px;font-size:12.5px;border:1px solid #23325c">npx github:oriesmith152-ops/chronosmind install --client antigravity</code>
+        <code id="installCmdBox" style="flex:1;min-width:260px;padding:10px 14px;font-size:12.5px;background:#ffffff;border:1px solid var(--hairline)">npx github:oriesmith152-ops/chronosmind install --client antigravity</code>
         <button class="btn btn-ghost" id="copyInstallBtn" onclick="copyInstallCmd()" data-i18n="copyBtn">复制命令</button>
         <a class="btn" href="#sandbox" data-i18n="tryBtn">体验在线时间旅行 Demo ↓</a>
       </div>
-      <div style="margin-top:8px;font-size:11.5px;color:var(--muted);line-height:1.6">
+      <div style="margin-top:10px;font-size:12px;color:var(--muted);line-height:1.65">
         <span data-i18n="uvxLbl">Python (uvx 零 clone)：</span><code id="uvxCmdBox">uvx --from git+https://github.com/oriesmith152-ops/chronosmind chronosmind install --client antigravity</code> ·
         <span data-i18n="cloneLbl">传统 clone：</span><code>git clone https://github.com/oriesmith152-ops/chronosmind.git &amp;&amp; cd chronosmind &amp;&amp; python3 cli.py web --demo</code>
       </div>
     </div>
   </section>
 
-  <div class="proof-bar">
-    <div class="proof-item" data-i18n="p1">100 条双语工程记忆（56 活跃 · 36 自动淘汰 · 8 临时过期）</div>
-    <div class="proof-item" data-i18n="p2">30 / 30 跨工具精准命中（Antigravity → Claude Code）</div>
-    <div class="proof-item" data-i18n="p3">均值召回 175 Token（60–294 tok · SQLite FTS5 BM25）</div>
-    <div class="proof-item" data-i18n="p4">0 次错误召回 · 0 次旧记忆/过期泄露 · 时间旅行通过</div>
-  </div>
-  <div class="proof-note">
-    <span data-i18n="pNote">以上为本机真实双客户端（Antigravity 与 Claude Code）100 条压测结果（覆盖冲突、改名、改价、改路径、临时过期 5 类高难演化），可本地执行 <code>python3 cli.py benchmark</code> 复现。</span>
-    <a href="/benchmark" target="_blank" style="font-weight:700;margin-left:6px" data-i18n="benchLink">查看完整 100 条公开复现报告（/benchmark）→</a>
-  </div>
+  <section class="screen">
+    <div class="screen-head">
+      <div class="eyebrow">Reproducible Benchmark</div>
+      <h2>100 memories. 30/30 cross-tool hits. Zero stale leaks.</h2>
+      <p>
+        <span data-i18n="pNote">以上为本机真实双客户端（Antigravity 与 Claude Code）100 条压测结果（覆盖冲突、改名、改价、改路径、临时过期 5 类高难演化），可本地执行 <code>python3 cli.py benchmark</code> 复现。</span>
+        <a href="/benchmark" target="_blank" style="font-weight:600;margin-left:6px" data-i18n="benchLink">查看完整 100 条公开复现报告（/benchmark）→</a>
+      </p>
+    </div>
+    <div class="proof-bar">
+      <div class="proof-item" data-i18n="p1">100 条双语工程记忆（56 活跃 · 36 自动淘汰 · 8 临时过期）</div>
+      <div class="proof-item" data-i18n="p2">30 / 30 跨工具精准命中（Antigravity → Claude Code）</div>
+      <div class="proof-item" data-i18n="p3">均值召回 175 Token（60–294 tok · SQLite FTS5 BM25）</div>
+      <div class="proof-item" data-i18n="p4">0 次错误召回 · 0 次旧记忆/过期泄露 · 时间旅行通过</div>
+    </div>
+  </section>
 
-  <div class="card" id="sandbox">
-    <h2>
-      <span data-i18n="sandboxTitle">🧪 在线互动沙盒：双时间轴图谱 · FTS5 中英文召回 · 自动覆写演示</span>
-      <div class="bar">
-        <span id="statLine" style="font-size:12px;color:var(--cyan);font-weight:700"></span>
-        <button class="btn btn-ghost btn-sm" onclick="loadDemo()" data-i18n="loadDemoBtn">加载脱敏示例</button>
-        <a class="btn btn-ghost btn-sm" href="/api/export?format=json&download=1">导出 JSON</a>
-        <a class="btn btn-ghost btn-sm" href="/api/export?format=markdown&download=1">导出 MD</a>
-        <label class="btn btn-ghost btn-sm" style="cursor:pointer">导入 JSON<input type="file" accept=".json,application/json" style="display:none" onchange="importJsonFile(this)" /></label>
-      </div>
-    </h2>
-    <div class="grid2">
-      <div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px">
-          <strong data-i18n="graphTitle">🕸️ 动态知识图谱 &amp; 时间旅行器</strong>
-          <span style="color:#a78bfa"><span data-i18n="dateLblPrefix">查看日期：</span><strong id="dateLabel">当前最新</strong></span>
-        </div>
-        <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">
-          <span id="minDateLbl" style="font-size:11.5px;color:var(--muted)">—</span>
-          <input type="range" id="timeSlider" min="0" max="0" value="0" oninput="onSlide(this.value)" />
-          <span id="maxDateLbl" style="font-size:11.5px;color:var(--muted)">—</span>
-        </div>
-        <svg id="graphSvg" viewBox="0 0 640 340"></svg>
-        <div style="margin-top:12px">
-          <div style="font-size:13px;font-weight:700;margin-bottom:8px" data-i18n="timelineTitle">⏳ 双时间轴记忆记录（绿色 = 当前生效 · 虚线 = SUPERSEDED 已自动淘汰）</div>
-          <div id="timelineBox"></div>
+  <section class="screen" id="sandbox">
+    <div class="screen-head">
+      <div class="eyebrow">Interactive Time-Travel Workbench</div>
+      <h2 data-i18n="sandboxTitle">在线互动沙盒：双时间轴图谱 · FTS5 中英文召回 · 自动覆写演示</h2>
+      <p>Drag the timeline slider to inspect what your AI knew on any past date, or overwrite a decision to watch the old fact retire automatically.</p>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--hairline)">
+        <span id="statLine" style="font-size:13px;color:var(--muted);font-weight:600"></span>
+        <div class="bar">
+          <button class="btn btn-ghost btn-sm" onclick="loadDemo()" data-i18n="loadDemoBtn">加载脱敏示例</button>
+          <a class="btn btn-ghost btn-sm" href="/api/export?format=json&download=1">导出 JSON</a>
+          <a class="btn btn-ghost btn-sm" href="/api/export?format=markdown&download=1">导出 MD</a>
+          <label class="btn btn-ghost btn-sm" style="cursor:pointer">导入 JSON<input type="file" accept=".json,application/json" style="display:none" onchange="importJsonFile(this)" /></label>
         </div>
       </div>
-
-      <div>
-        <div style="background:#080e1f;border:1px solid #1e2d55;border-radius:12px;padding:14px;margin-bottom:14px">
-          <div style="font-weight:700;font-size:14px;margin-bottom:8px" data-i18n="recallTitle">⚡ FTS5 BM25 中英文召回测试（只返当前成立的结论）</div>
-          <div style="display:flex;gap:8px;margin-bottom:8px">
-            <input id="recallQ" value="代码审查 PostgreSQL" placeholder="输入中英文关键词（如：代码审查 部署 PostgreSQL）..." />
-            <button class="btn" onclick="runRecall()" data-i18n="recallBtn">召回</button>
+      <div class="grid2">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px">
+            <strong data-i18n="graphTitle">动态知识图谱 &amp; 时间旅行器</strong>
+            <span style="color:var(--muted)"><span data-i18n="dateLblPrefix">查看日期：</span><strong id="dateLabel" style="color:var(--text)">当前最新</strong></span>
           </div>
-          <pre id="recallOut">点击「召回」查看 SQLite FTS5 BM25 精准召回结果...</pre>
+          <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">
+            <span id="minDateLbl" style="font-size:12px;color:var(--muted)">—</span>
+            <input type="range" id="timeSlider" min="0" max="0" value="0" oninput="onSlide(this.value)" />
+            <span id="maxDateLbl" style="font-size:12px;color:var(--muted)">—</span>
+          </div>
+          <svg id="graphSvg" viewBox="0 0 640 340"></svg>
+          <div style="margin-top:16px">
+            <div style="font-size:13.5px;font-weight:600;margin-bottom:10px" data-i18n="timelineTitle">双时间轴记忆记录（绿色 = 当前生效 · 虚线 = SUPERSEDED 已自动淘汰）</div>
+            <div id="timelineBox"></div>
+          </div>
         </div>
 
-        <div style="background:#080e1f;border:1px solid #1e2d55;border-radius:12px;padding:14px">
-          <div style="font-weight:700;font-size:14px;margin-bottom:8px" data-i18n="writeTitle">✍️ 写入 / 覆写记忆（同主语 + 谓语自动淘汰旧方案）</div>
-          <div style="display:grid;gap:8px">
-            <input id="fSub" placeholder="主语（如：project:atlas-api）" value="project:atlas-api" />
-            <input id="fPred" placeholder="属性/关系（如：primary_database 或 部署方案）" value="primary_database" />
-            <input id="fObj" placeholder="新方案（如：PostgreSQL 17 + Neon Branching）" />
-            <input id="fEv" placeholder="可选依据（如：2026 Q2 架构升级）" />
-            <button class="btn" onclick="addFact()" data-i18n="writeBtn">写入并自动淘汰旧值</button>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="sub-panel">
+            <div style="font-weight:600;font-size:14.5px;margin-bottom:10px" data-i18n="recallTitle">FTS5 BM25 中英文召回测试（只返当前成立的结论）</div>
+            <div style="display:flex;gap:8px;margin-bottom:10px">
+              <input id="recallQ" value="代码审查 PostgreSQL" placeholder="输入中英文关键词（如：代码审查 部署 PostgreSQL）..." />
+              <button class="btn" onclick="runRecall()" data-i18n="recallBtn" style="flex-shrink:0">召回</button>
+            </div>
+            <pre id="recallOut">点击「召回」查看 SQLite FTS5 BM25 精准召回结果...</pre>
           </div>
-          <div id="writeMsg" style="font-size:12px;color:#34d399;margin-top:8px"></div>
+
+          <div class="sub-panel">
+            <div style="font-weight:600;font-size:14.5px;margin-bottom:10px" data-i18n="writeTitle">写入 / 覆写记忆（同主语 + 谓语自动淘汰旧方案）</div>
+            <div style="display:grid;gap:10px">
+              <input id="fSub" placeholder="主语（如：project:atlas-api）" value="project:atlas-api" />
+              <input id="fPred" placeholder="属性/关系（如：primary_database 或 部署方案）" value="primary_database" />
+              <input id="fObj" placeholder="新方案（如：PostgreSQL 17 + Neon Branching）" />
+              <input id="fEv" placeholder="可选依据（如：2026 Q2 架构升级）" />
+              <button class="btn" onclick="addFact()" data-i18n="writeBtn">写入并自动淘汰旧值</button>
+            </div>
+            <div id="writeMsg" style="font-size:12.5px;color:#1b7f37;font-weight:600;margin-top:8px"></div>
+          </div>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 
-  <div class="card" id="pricing">
-    <h2 data-i18n="priceTitle">定价 — 开源本地核心免费 · 个人 Pro 一次买断 · 组合包更划算</h2>
+  <section class="screen" id="pricing">
+    <div class="screen-head">
+      <div class="eyebrow">Simple Buyout Pricing</div>
+      <h2 data-i18n="priceTitle">定价 — 开源本地核心免费 · 个人 Pro 一次买断 · 组合包更划算</h2>
+      <p>Own your local memory forever. Backed by a 7-day full refund policy.</p>
+    </div>
     <div class="pricing">
       <div class="tier">
         <h3>Free Open Core</h3>
@@ -233,7 +387,7 @@ HTML = r"""<!doctype html>
       <div class="tier featured">
         <h3>ChronosMind Pro <span class="tag">EARLY BIRD</span></h3>
         <div class="price" id="proUsdPrice">$39 early bird · $49 regular</div>
-        <div id="proCnyPrice" style="font-size:13.5px;font-weight:700;color:#cbd5e1">国内早鸟 ¥129（正式价 ¥169 买断）</div>
+        <div id="proCnyPrice" style="font-size:13.5px;font-weight:600;color:var(--muted)">国内早鸟 ¥129（正式价 ¥169 买断）</div>
         <ul>
           <li data-i18n="pr1">包含 Free 全部能力 + 个人离线签名 Ed25519 买断授权</li>
           <li data-i18n="pr2">加密快照备份与跨设备迁移工作流</li>
@@ -245,9 +399,9 @@ HTML = r"""<!doctype html>
       </div>
 
       <div class="tier">
-        <h3>MCPGuard + ChronosMind <span class="tag" style="background:rgba(34,211,238,.18);color:#67e8f9">COMBO</span></h3>
+        <h3>MCPGuard + ChronosMind <span class="tag">COMBO</span></h3>
         <div class="price" id="comboUsdPrice">$59 one-time</div>
-        <div id="comboCnyPrice" style="font-size:13.5px;font-weight:700;color:#cbd5e1">国内组合包 ¥199（两款 Pro 一次买断）</div>
+        <div id="comboCnyPrice" style="font-size:13.5px;font-weight:600;color:var(--muted)">国内组合包 ¥199（两款 Pro 一次买断）</div>
         <ul>
           <li data-i18n="cb1">同时解锁 MCPGuard Pro（跨 Agent 安全审计 + Rug-Pull 告警）</li>
           <li data-i18n="cb2">同时解锁 ChronosMind Pro（双时间轴跨工具持久记忆）</li>
@@ -258,14 +412,15 @@ HTML = r"""<!doctype html>
         <a class="btn btn-ghost" id="cnComboBuyBtn" href="https://afdian.com/item/7f984796029b11f2b71252540083324c" target="_blank" data-i18n="comboCnyBtn">国内爱发电组合包 ¥199 →</a>
       </div>
     </div>
-    <div style="margin-top:14px;background:#080e1f;border:1px solid #1e2d55;border-radius:10px;padding:12px 14px;font-size:12.5px;color:#cbd5e1;line-height:1.65" data-i18n="refundNote">
-      <strong>交付与 7 天无理由退款：</strong>Pro 与组合包均为个人买断数字授权，复用现有 Dodo Payments（海外）/ 爱发电（国内）+ Brevo 交付体系，购买后 7 天内不满意可发邮件至 <a href="mailto:oriesmith152@gmail.com">oriesmith152@gmail.com</a> 原路全额退款。详情见 <a href="/refund">7 天退款政策</a> 与 <a href="/limitations">KNOWN_LIMITATIONS.md</a>。
+    <div class="card" style="margin-top:20px;padding:20px 24px;font-size:13.5px;color:#424245;line-height:1.65" data-i18n="refundNote">
+      <strong style="color:var(--text)">交付与 7 天无理由退款：</strong>Pro 与组合包均为个人买断数字授权，复用现有 Dodo Payments（海外）/ 爱发电（国内）+ Brevo 交付体系，购买后 7 天内不满意可发邮件至 <a href="mailto:oriesmith152@gmail.com">oriesmith152@gmail.com</a> 原路全额退款。详情见 <a href="/refund">7 天退款政策</a> 与 <a href="/limitations">KNOWN_LIMITATIONS.md</a>。
     </div>
-  </div>
+  </section>
 
-  <footer style="margin-top:22px;padding-top:16px;border-top:1px solid #1d2849;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted)">
-    <div>🧠 ChronosMind · Remember only what is still true today.</div>
+  <footer>
+    <div>ChronosMind · Remember only what is still true today.</div>
     <div style="display:flex;gap:16px;flex-wrap:wrap">
+      <a href="/benchmark">Benchmark</a>
       <a href="/privacy">Privacy Policy</a>
       <a href="/terms">Terms of Service</a>
       <a href="/refund">7-Day Refund Policy</a>
@@ -445,7 +600,7 @@ async function loadGraph(asOf = null, syncSlider = true) {
           <button class="btn btn-danger btn-sm" onclick="deleteFact(${f.id})">删除</button>
         </div>
       </div>
-      <div style="margin-top:6px"><strong>${escHtml(f.subject)}</strong> <span style="color:#a78bfa">─ ${escHtml(f.predicate)} ─▶</span> <code>${escHtml(f.object)}</code></div>
+      <div style="margin-top:6px"><strong>${escHtml(f.subject)}</strong> <span style="color:#86868b">─ ${escHtml(f.predicate)} ─▶</span> <code>${escHtml(f.object)}</code></div>
       ${f.evidence ? `<div style="color:var(--muted);font-size:11.5px;margin-top:3px">依据：${escHtml(f.evidence)}</div>` : ''}
     </div>
   `).join('');
@@ -454,7 +609,7 @@ async function loadGraph(asOf = null, syncSlider = true) {
 function drawGraph(facts, centerEntity) {
   const svg = document.getElementById('graphSvg');
   if (!facts.length) {
-    svg.innerHTML = '<text x="320" y="175" text-anchor="middle" fill="#64748b" font-size="14">No active facts at selected timestamp</text>';
+    svg.innerHTML = '<text x="320" y="175" text-anchor="middle" fill="#86868b" font-size="14">No active facts at selected timestamp</text>';
     return;
   }
   const nodes = new Map();
@@ -480,13 +635,13 @@ function drawGraph(facts, centerEntity) {
     const a = nodes.get(f.subject);
     const shortObj = f.object.length > 18 ? f.object.slice(0,18) + '…' : f.object;
     const b = nodes.get(shortObj);
-    if (a && b) out += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#334155" stroke-width="1.4" />`;
+    if (a && b) out += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#d2d2d7" stroke-width="1.4" />`;
   });
   list.forEach(n => {
-    const fill = n.id === centerId ? '#7c3aed' : (n.role === 'sub' ? '#0284c7' : '#0f766e');
-    const r = n.id === centerId ? 20 : (n.role === 'sub' ? 13 : 9);
-    out += `<g><circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${fill}" stroke="#e2e8f0" stroke-width="1.2"/>`
-         + `<text x="${n.x}" y="${n.y + r + 12}" text-anchor="middle" fill="#cbd5e1" font-size="10">${escHtml(n.id)}</text></g>`;
+    const fill = n.id === centerId ? '#0066cc' : (n.role === 'sub' ? '#1d1d1f' : '#86868b');
+    const r = n.id === centerId ? 18 : (n.role === 'sub' ? 12 : 8);
+    out += `<g><circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${fill}" stroke="#ffffff" stroke-width="2"/>`
+         + `<text x="${n.x}" y="${n.y + r + 14}" text-anchor="middle" fill="#1d1d1f" font-size="10.5" font-weight="500">${escHtml(n.id)}</text></g>`;
   });
   svg.innerHTML = out;
 }
@@ -574,10 +729,10 @@ def _render_legal_page(title: str, inner_html: str, support_email: str) -> str:
     se = html.escape(support_email, quote=True)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)} — ChronosMind</title>
-<style>body{{max-width:820px;margin:40px auto;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;line-height:1.7;padding:0 18px;color:#0f172a}}h1,h2{{color:#0f172a}}code{{background:#f1f5f9;padding:2px 6px;border-radius:4px}}a{{color:#2563eb}}pre{{background:#f8fafc;padding:14px;border-radius:8px;overflow:auto}}</style></head><body>
+<style>body{{margin:0;background:radial-gradient(60% 45% at 18% 0%,rgba(204,224,248,.48),transparent 70%),#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Helvetica Neue",sans-serif;line-height:1.7;color:#1d1d1f;-webkit-font-smoothing:antialiased}}.wrap{{max-width:860px;margin:48px auto;padding:0 24px}}.card{{background:rgba(255,255,255,.76);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);border:1px solid rgba(255,255,255,.92);border-radius:24px;padding:40px;box-shadow:inset 0 1px 0 #fff,0 16px 40px rgba(29,29,31,.06)}}h1{{margin-top:0;letter-spacing:-0.03em}}h2{{margin-top:28px;letter-spacing:-0.02em}}p,li{{color:#424245}}code{{background:rgba(29,29,31,.06);padding:2px 6px;border-radius:6px;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px}}a{{color:#0066cc;text-decoration:none}}pre{{background:rgba(245,245,247,.92);border:1px solid #e5e5ea;padding:16px;border-radius:14px;overflow:auto;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px;color:#1d1d1f}}hr{{border:none;border-top:1px solid #e5e5ea;margin:24px 0}}</style></head><body><div class="wrap"><div class="card">
 {inner_html}
 <hr><p><a href="/">← Back to ChronosMind</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refund">7-Day Refund</a> · <a href="/limitations">Known Limitations</a> · Support: <a href="mailto:{se}">{se}</a></p>
-</body></html>"""
+</div></div></body></html>"""
 
 
 def _build_ai_catalog(cfg: dict) -> dict:
