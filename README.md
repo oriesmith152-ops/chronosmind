@@ -1,4 +1,5 @@
 # 🧠 ChronosMind v1.0
+[![oriesmith152-ops/chronosmind MCP server](https://glama.ai/mcp/servers/oriesmith152-ops/chronosmind/badges/score.svg)](https://glama.ai/mcp/servers/oriesmith152-ops/chronosmind)
 
 **Local-First Bi-Temporal Agentic Memory Graph (SQLite + FTS5 BM25) & Native MCP Server.**
 
